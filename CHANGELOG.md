@@ -7,6 +7,21 @@ Try the latest demo in the browser (no install): see the "Аватар демо"
 link in the chat, or download the APK from GitHub → Actions → **Android beta APK**
 → latest green run → Artifacts.
 
+## 2026-11-30
+
+### Release build and our own server in Yandex Cloud
+- **`deploy/yandex-vps/setup.sh`** — one command on the VPS sets up everything:
+  Docker, official self-hosted Supabase, HTTPS (Let's Encrypt), all database
+  migrations (each once, in a transaction), our edge functions, daily backups,
+  firewall. The SMS.ru key is typed on the server, never sent in chats.
+  Only the app's API is public; the Studio admin panel and database ports are
+  closed (SSH tunnel). Re-running it updates the server safely.
+- **Actions → «Android release (stores)»** builds a signed APK (RuStore) and AAB
+  (Google Play) from secrets. It refuses to build against Supabase Cloud
+  (`*.supabase.co`, abroad) unless explicitly allowed for an internal test.
+- `docs/release-android.md`: create the signing key on your own PC (one command,
+  Windows and macOS), which GitHub secrets to add, how to build and download.
+
 ## 2026-11-28
 
 ### Optional tool: Entire (history of AI agent work next to the code)

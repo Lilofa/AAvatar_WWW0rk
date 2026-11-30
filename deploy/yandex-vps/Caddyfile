@@ -1,0 +1,14 @@
+# Только API приложения. Панель Studio наружу не отдаём (SSH-туннель, см. README).
+{$PROXY_DOMAIN} {
+    @supabase_api path /auth/v1/* /rest/v1/* /realtime/v1/* /storage/v1/* /functions/v1/*
+
+    handle @supabase_api {
+        reverse_proxy api-gw:8000
+    }
+
+    handle {
+        respond 404
+    }
+
+    header -server
+}
