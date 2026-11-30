@@ -1,0 +1,32 @@
+# Надстройка «Аватара» над официальным docker-compose Supabase.
+# Подключается через COMPOSE_FILE в .env (setup.sh делает это сам).
+#
+#  * Caddy (HTTPS) отдаёт наружу ТОЛЬКО API приложения; панель Studio — не в интернет,
+#    а через SSH-туннель (127.0.0.1:3000).
+#  * Пулер Postgres слушает только 127.0.0.1: Docker обходит ufw, поэтому
+#    опубликованные порты закрываем здесь, а не файрволом.
+#  * Секреты edge-функций «Аватара» берутся из .env на сервере.
+services:
+  caddy:
+    volumes: !override
+      - ./avatar-proxy:/etc/caddy:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  studio:
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  supavisor:
+    ports: !override
+      - "127.0.0.1:${POSTGRES_PORT}:5432"
+      - "127.0.0.1:${POOLER_PROXY_PORT_TRANSACTION}:6543"
+
+  functions:
+    environment:
+      SMSRU_API_KEY: ${SMSRU_API_KEY:-}
+      SMS_CODE_PEPPER: ${SMS_CODE_PEPPER}
+      SMS_DAILY_LIMIT: ${SMS_DAILY_LIMIT:-500}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+      TEST_LOGIN_PHONES: ${TEST_LOGIN_PHONES:-}
+      TEST_LOGIN_CODE: ${TEST_LOGIN_CODE:-}

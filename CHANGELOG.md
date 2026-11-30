@@ -7,6 +7,37 @@ Try the latest demo in the browser (no install): see the "Аватар демо"
 link in the chat, or download the APK from GitHub → Actions → **Android beta APK**
 → latest green run → Artifacts.
 
+## 2026-11-30
+
+### The whole demo app in one HTML file (no VPN, no internet)
+- `scripts/build-demo-html.py` packs the web demo into a single ~5.5 MB HTML
+  file: app code, graphics engine and assets inside, gzip-compressed. Send it in
+  Telegram; it opens in Chrome or Safari and runs offline (checked with the
+  network fully blocked: login → order feed). For people in Russia who can't
+  open claude.ai without a VPN.
+
+### APK download page
+- `docs/apk.html`: page to send around — big «Скачать для Android» button,
+  install steps (unknown sources), demo login, what to try, QR code for
+  opening on a computer, browser demo link for iPhone.
+- The **Android beta APK** build now also publishes the demo APK to the GitHub
+  release `demo-latest`, so the link never changes and needs no GitHub login:
+  https://github.com/Lilofa/AAvatar_WWW0rk/releases/download/demo-latest/avatar-demo.apk
+
+
+### Release build and our own server in Yandex Cloud
+- **`deploy/yandex-vps/setup.sh`** — one command on the VPS sets up everything:
+  Docker, official self-hosted Supabase, HTTPS (Let's Encrypt), all database
+  migrations (each once, in a transaction), our edge functions, daily backups,
+  firewall. The SMS.ru key is typed on the server, never sent in chats.
+  Only the app's API is public; the Studio admin panel and database ports are
+  closed (SSH tunnel). Re-running it updates the server safely.
+- **Actions → «Android release (stores)»** builds a signed APK (RuStore) and AAB
+  (Google Play) from secrets. It refuses to build against Supabase Cloud
+  (`*.supabase.co`, abroad) unless explicitly allowed for an internal test.
+- `docs/release-android.md`: create the signing key on your own PC (one command,
+  Windows and macOS), which GitHub secrets to add, how to build and download.
+
 ## 2026-11-28
 
 ### Optional tool: Entire (history of AI agent work next to the code)
