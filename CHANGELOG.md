@@ -9,6 +9,13 @@ link in the chat, or download the APK from GitHub → Actions → **Android beta
 
 ## 2026-11-30
 
+### The whole demo app in one HTML file (no VPN, no internet)
+- `scripts/build-demo-html.py` packs the web demo into a single ~5.5 MB HTML
+  file: app code, graphics engine and assets inside, gzip-compressed. Send it in
+  Telegram; it opens in Chrome or Safari and runs offline (checked with the
+  network fully blocked: login → order feed). For people in Russia who can't
+  open claude.ai without a VPN.
+
 ### APK download page
 - `docs/apk.html`: page to send around — big «Скачать для Android» button,
   install steps (unknown sources), demo login, what to try, QR code for
