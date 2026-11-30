@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Аватар — что нужно для выпуска</title>
+<style>
+  :root {
+    --bg: #eef2f8; --card: #ffffff; --ink: #0f1b2d; --muted: #5b6b80; --line: #dbe3ee;
+    --brand: #1d5ba6; --brand-soft: #e8f0fb; --yellow: #f5e326; --warn-bg: #fff4de; --warn: #8a5300;
+    --ok: #1f8a4c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1320; --card: #121c2c; --ink: #e8eef7; --muted: #9aabc2; --line: #22314a;
+      --brand: #6ea4ea; --brand-soft: #16263d; --warn-bg: #2e2412; --warn: #f0c27a; --ok: #5cc98b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.5 -apple-system, "Segoe UI", Roboto, system-ui, sans-serif;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { background: linear-gradient(150deg, #2468bc, #1d5ba6 50%, #113b72); color: #fff;
+    border-radius: 20px; padding: 22px 20px; }
+  header h1 { margin: 0; font-size: 26px; line-height: 1.2; }
+  header p { margin: 8px 0 0; opacity: .9; }
+  .tag { display: inline-block; background: var(--yellow); color: #0f1b2d; font-weight: 700;
+    font-size: 13px; padding: 2px 10px; border-radius: 999px; margin-bottom: 10px; }
+  h2 { font-size: 15px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+    margin: 28px 4px 10px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 16px 18px; margin-bottom: 10px; }
+  .warn { background: var(--warn-bg); border-color: transparent; color: var(--ink); }
+  .warn b { color: var(--warn); }
+  label.item { display: flex; gap: 14px; align-items: flex-start; cursor: pointer; }
+  label.item input { width: 22px; height: 22px; margin: 2px 0 0; flex: none; accent-color: var(--brand); }
+  .num { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--brand-soft);
+    color: var(--brand); font-weight: 800; display: grid; place-items: center; font-size: 14px; }
+  .item h3 { margin: 0 0 4px; font-size: 17px; }
+  .item p, .item ul { margin: 4px 0 0; color: var(--muted); }
+  .item ul { padding-left: 18px; }
+  .item:has(input:checked) h3 { text-decoration: line-through; color: var(--muted); }
+  .price { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td:last-child { text-align: right; font-weight: 600; white-space: nowrap; padding-left: 12px; }
+  tr:last-child td { border-bottom: 0; }
+  .steps { margin: 0; padding-left: 20px; }
+  .steps li { margin: 6px 0; }
+  .done { color: var(--ok); font-weight: 700; }
+  footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 28px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <span class="tag">Для владельца</span>
+  <h1>Приложение «Аватар»: что нужно для выпуска</h1>
+  <p>Приложение готово. Чтобы опубликовать его в RuStore, Google Play и App Store, нам нужно от вас несколько вещей — почти всё это приглашения в аккаунты, а не пароли.</p>
+</header>
+
+<div class="card warn" style="margin-top:16px">
+  <b>🔒 Пароли и ключи не пересылайте в Telegram и по почте.</b>
+  Лучше пригласите разработчика в аккаунт как участника команды. Где нужен секретный ключ, мы покажем, куда вы введёте его сами.
+</div>
+
+<h2>Что нужно от вас</h2>
+
+<div class="card"><label class="item">
+  <input type="checkbox"><span class="num">1</span>
+  <span><h3>Аккаунты в магазинах приложений</h3>
+  <p>На ваше ИП, и приглашение разработчику в каждый:</p>
+  <ul>
+    <li><b>RuStore</b> — вход через VK ID, <span class="price">бесплатно</span></li>
+    <li><b>Google Play</b> — <span class="price">$25 один раз</span></li>
+    <li><b>App Store</b> — <span class="price">$99 в год</span>. Российские карты Apple не принимает: оплатить через знакомых за рубежом или посредника</li>
+  </ul></span>
+</label></div>
+
+<div class="card"><label class="item">
+  <input type="checkbox"><span class="num">2</span>
+  <span><h3>SMS.ru — для входа по коду из SMS</h3>
+  <p>Аккаунт на ИП с пополненным балансом (одна SMS — около 4–7 ₽). Ключ из личного кабинета вы введёте на сервере сами.</p></span>
+</label></div>
+
+<div class="card"><label class="item">
+  <input type="checkbox"><span class="num">3</span>
+  <span><h3>Сервер в Yandex Cloud</h3>
+  <p>Ваш VPS (4 352,77 ₽/мес). Нужно: памяти <b>не меньше 4 ГБ</b> и доступ разработчику к серверу — он пришлёт ключ доступа, его нужно добавить в настройках. Данные клиентов будут храниться в России, как требует закон.</p></span>
+</label></div>
+
+<div class="card"><label class="item">
+  <input type="checkbox"><span class="num">4</span>
+  <span><h3>Администратору сайта avagruz.ru</h3>
+  <ul>
+    <li>создать адрес <b>api.avagruz.ru</b>, направленный на ваш сервер;</li>
+    <li>разместить две страницы приложения: <b>Политику конфиденциальности</b> и <b>Пользовательское соглашение</b> (файлы передадим).</li>
+  </ul></span>
+</label></div>
+
+<div class="card"><label class="item">
+  <input type="checkbox"><span class="num">5</span>
+  <span><h3>Номера диспетчеров</h3>
+  <p>Телефоны диспетчеров и администраторов — дадим им доступ к пульту. Грузчики подают заявку в самом приложении, диспетчер её одобряет.</p></span>
+</label></div>
+
+<div class="card"><label class="item">
+  <input type="checkbox"><span class="num">6</span>
+  <span><h3>Для страницы в магазинах</h3>
+  <p>Иконка приложения и короткое описание. Скриншоты сделаем сами. Контакты поддержки: <b>22-8070@mail.ru</b>, <b>8 (3822) 22-80-70</b> — верно?</p></span>
+</label></div>
+
+<div class="card"><label class="item">
+  <input type="checkbox"><span class="num">7</span>
+  <span><h3>Подтвердить реквизиты</h3>
+  <p>В Политике и Соглашении указано: <b>ИП Грищук Александр Сергеевич</b>, ИНН 701739286703, ОГРНИП 311701732000069. Всё верно?</p></span>
+</label></div>
+
+<div class="card"><label class="item">
+  <input type="checkbox"><span class="num">8</span>
+  <span><h3>12 тестировщиков для Google Play</h3>
+  <p>Google требует, чтобы новое приложение 14 дней протестировали 12 человек с Android-телефонами (сотрудники, знакомые). Нужны их адреса Gmail.</p></span>
+</label></div>
+
+<div class="card"><label class="item">
+  <input type="checkbox"><span class="num">9</span>
+  <span><h3>Сохранить ключ подписи приложения</h3>
+  <p>Разработчик создаст файл-ключ, которым подписывается приложение, и передаст вам копию с паролем лично. <b>Храните в двух надёжных местах.</b> Если ключ потеряется, приложение нельзя будет обновлять.</p></span>
+</label></div>
+
+<h2>Сколько стоит</h2>
+<div class="card">
+  <table>
+    <tr><td>RuStore</td><td>0 ₽</td></tr>
+    <tr><td>Google Play (один раз)</td><td>$25 ≈ 2 400 ₽</td></tr>
+    <tr><td>App Store (в год)</td><td>$99 ≈ 9 400 ₽</td></tr>
+    <tr><td>Сервер Yandex Cloud (в месяц)</td><td>4 352,77 ₽</td></tr>
+    <tr><td>SMS для входа (за сообщение)</td><td>≈ 4–7 ₽</td></tr>
+  </table>
+</div>
+
+<h2>Сроки после того, как получим доступы</h2>
+<div class="card">
+  <ol class="steps">
+    <li><b>1–2 дня</b> — запускаем сервер в России, подключаем SMS, проверяем на телефонах.</li>
+    <li><b>2–4 дня</b> — RuStore и App Store проверяют приложение (обычно 1–3 дня).</li>
+    <li><b>~14 дней</b> — Google Play: обязательный закрытый тест, затем публикация.</li>
+  </ol>
+</div>
+
+<h2>Что уже сделано</h2>
+<div class="card">
+  <p style="margin:0"><span class="done">✓</span> Новый дизайн, вход по SMS, заказы, бригады, чат с фото, отзывы.<br>
+  <span class="done">✓</span> Регистрация — заказчиком; стать грузчиком — заявка в кабинете.<br>
+  <span class="done">✓</span> Карта заказов, определение города (Томск / Новосибирск).<br>
+  <span class="done">✓</span> Способ оплаты в заказе (наличные, перевод, счёт), отметка «оплачено».<br>
+  <span class="done">✓</span> Защита данных клиентов, политика конфиденциальности, соглашение, удаление аккаунта.<br>
+  <span class="done">✓</span> Онлайн-оплату картой (ЮKassa) подключим после запуска.</p>
+</div>
+
+<footer>Аватар · 30.11.2026 · Отметки ✓ сохраняются только на этом устройстве</footer>
+</div>
+<script>
+  // Галочки запоминаются на этом устройстве (если браузер разрешает).
+  document.querySelectorAll('input[type=checkbox]').forEach(function (box, i) {
+    var key = 'avatar-owner-check-' + i;
+    try { box.checked = localStorage.getItem(key) === '1'; } catch (e) {}
+    box.addEventListener('change', function () {
+      try { localStorage.setItem(key, box.checked ? '1' : '0'); } catch (e) {}
+    });
+  });
+</script>
+</body>
+</html>
