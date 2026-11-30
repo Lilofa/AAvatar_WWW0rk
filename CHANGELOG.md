@@ -9,6 +9,15 @@ link in the chat, or download the APK from GitHub → Actions → **Android beta
 
 ## 2026-11-30
 
+### APK download page
+- `docs/apk.html`: page to send around — big «Скачать для Android» button,
+  install steps (unknown sources), demo login, what to try, QR code for
+  opening on a computer, browser demo link for iPhone.
+- The **Android beta APK** build now also publishes the demo APK to the GitHub
+  release `demo-latest`, so the link never changes and needs no GitHub login:
+  https://github.com/Lilofa/AAvatar_WWW0rk/releases/download/demo-latest/avatar-demo.apk
+
+
 ### Release build and our own server in Yandex Cloud
 - **`deploy/yandex-vps/setup.sh`** — one command on the VPS sets up everything:
   Docker, official self-hosted Supabase, HTTPS (Let's Encrypt), all database

@@ -97,6 +97,40 @@ jobs:
           path: avatar-front/out/*.apk
           retention-days: 30
 
+  publish-demo:
+    # Постоянная ссылка на свежий демо-APK (без входа в GitHub и без zip):
+    # https://github.com/Lilofa/AAvatar_WWW0rk/releases/download/demo-latest/avatar-demo.apk
+    # Её использует страница docs/apk.html. Только ДЕМО (mock-данные, без сервера).
+    name: Publish demo APK link
+    needs: demo
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/security-ios')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: avatar-demo-apk
+          path: dl
+      - name: Update release demo-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          cp dl/*.apk avatar-demo.apk
+          notes="Демо-версия приложения «Аватар»: без сервера, данные выдуманные. Вход: любой номер, любой код кроме 0000. Сборка ${GITHUB_SHA::7} ($(date -u +%d.%m.%Y))."
+          if gh release view demo-latest -R "$REPO" >/dev/null 2>&1; then
+            gh release upload demo-latest avatar-demo.apk --clobber -R "$REPO"
+            gh release edit demo-latest --notes "$notes" -R "$REPO"
+          else
+            gh release create demo-latest avatar-demo.apk --prerelease \
+              --title "Аватар — демо (последняя сборка)" --notes "$notes" \
+              --target "$GITHUB_SHA" -R "$REPO"
+          fi
+
   staging:
     name: Staging APK (real test server)
     runs-on: ubuntu-latest
