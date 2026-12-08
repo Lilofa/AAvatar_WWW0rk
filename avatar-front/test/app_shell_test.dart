@@ -85,6 +85,28 @@ void main() {
     expect(find.byKey(const Key('shell_nav')), findsNothing);
   });
 
+  testWidgets('регистрация: имя и телефон → код → shell', (tester) async {
+    await tester.pumpWidget(AvatarApp(repository: MockOrdersRepository()));
+    await settle(tester, 2);
+    await tester.tap(find.byKey(const Key('login_go_register')));
+    await settle(tester, 2);
+    expect(find.byKey(const Key('register_name')), findsOneWidget);
+    expect(find.byKey(const Key('register_phone')), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('register_name')), 'Иван');
+    await tester.enterText(find.byKey(const Key('register_phone')), '+79991234567');
+    await tester.ensureVisible(find.byKey(const Key('register_consent')));
+    await tester.tap(find.byKey(const Key('register_consent')));
+    await tester.ensureVisible(find.byKey(const Key('register_send_code')));
+    await tester.tap(find.byKey(const Key('register_send_code')));
+    await settle(tester);
+    await tester.enterText(find.byKey(const Key('register_code')), '1234');
+    await tester.tap(find.byKey(const Key('register_submit')));
+    await settle(tester);
+
+    expect(find.byKey(const Key('shell_nav')), findsOneWidget);
+  });
+
   testWidgets('диспетчер: одобрение отклика с ETA', (tester) async {
     final repo = MockOrdersRepository();
     await repo.respondToOrder(orderId: 'ord-1001', etaMinutes: 20);

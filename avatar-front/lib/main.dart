@@ -25,6 +25,7 @@ import 'data/mock_orders_repository.dart';
 import 'data/orders_repository.dart';
 import 'data/supabase/supabase_orders_repository.dart';
 import 'features/auth/presentation/login_screen.dart';
+import 'features/auth/presentation/register_screen.dart';
 import 'features/order_active/presentation/order_active_screen.dart';
 
 const String _supabaseUrl = String.fromEnvironment('SUPABASE_URL');
@@ -168,19 +169,23 @@ class AuthGate extends StatefulWidget {
 
 class _AuthGateState extends State<AuthGate> {
   bool _mockAuthed = false;
+  bool _showRegister = false;
 
   bool get _isMock => widget.repository is MockOrdersRepository;
 
   Future<void> _signOut() async {
     await widget.repository.signOut();
-    // Supabase-ветку перестроит onAuthStateChange (signedOut), mock — флаг.
-    if (_isMock && mounted) setState(() => _mockAuthed = false);
+    if (_isMock && mounted) {
+      setState(() {
+        _mockAuthed = false;
+        _showRegister = false;
+      });
+    }
   }
 
   Widget _shell() => SignOutProvider(
         onSignOut: _signOut,
         child: HomeShell(
-          // новый ключ на каждый вход: вкладки и кэш экрана не переживают выход
           key: ValueKey(_sessionEpoch),
           repository: widget.repository,
         ),
@@ -191,16 +196,29 @@ class _AuthGateState extends State<AuthGate> {
   @override
   Widget build(BuildContext context) {
     if (_isMock) {
-      return _mockAuthed
-          ? _shell()
-          : LoginScreen(
-              key: const Key('auth_login'),
-              repository: widget.repository,
-              onAuthenticated: (_) => setState(() {
-                _sessionEpoch++;
-                _mockAuthed = true;
-              }),
-            );
+      if (_mockAuthed) return _shell();
+      if (_showRegister) {
+        return RegisterScreen(
+          key: const Key('auth_register'),
+          repository: widget.repository,
+          onAuthenticated: (_) => setState(() {
+            _sessionEpoch++;
+            _mockAuthed = true;
+            _showRegister = false;
+          }),
+          onBackToLogin: () => setState(() => _showRegister = false),
+        );
+      }
+      return LoginScreen(
+        key: const Key('auth_login'),
+        repository: widget.repository,
+        onAuthenticated: (_) => setState(() {
+          _sessionEpoch++;
+          _mockAuthed = true;
+          _showRegister = false;
+        }),
+        onGoToRegister: () => setState(() => _showRegister = true),
+      );
     }
     return StreamBuilder<AuthState>(
       stream: Supabase.instance.client.auth.onAuthStateChange,
@@ -211,10 +229,19 @@ class _AuthGateState extends State<AuthGate> {
       builder: (context, snap) {
         if (snap.data?.session == null) {
           _sessionEpoch++;
+          if (_showRegister) {
+            return RegisterScreen(
+              key: const Key('auth_register'),
+              repository: widget.repository,
+              onAuthenticated: (_) {},
+              onBackToLogin: () => setState(() => _showRegister = false),
+            );
+          }
           return LoginScreen(
             key: const Key('auth_login'),
             repository: widget.repository,
             onAuthenticated: (_) {},
+            onGoToRegister: () => setState(() => _showRegister = true),
           );
         }
         return _shell();
