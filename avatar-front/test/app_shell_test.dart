@@ -88,6 +88,8 @@ void main() {
   testWidgets('регистрация: имя и телефон → код → shell', (tester) async {
     await tester.pumpWidget(AvatarApp(repository: MockOrdersRepository()));
     await settle(tester, 2);
+    await tester.ensureVisible(find.byKey(const Key('login_go_register')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('login_go_register')));
     await settle(tester, 2);
     expect(find.byKey(const Key('register_name')), findsOneWidget);

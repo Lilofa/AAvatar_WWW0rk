@@ -51,10 +51,10 @@ void main() {
     expect(find.textContaining('роль: Все роли'), findsOneWidget);
     expect(find.text('Диспетчер'), findsOneWidget);
 
-    // Заказчик: одна вкладка — без нижней панели, сразу кабинет.
+    // Заказчик: кабинет + профиль, нижняя панель есть.
     await pickRole(tester, 'Заказчик');
     expect(find.textContaining('роль: Заказчик'), findsOneWidget);
-    expect(find.byKey(const Key('shell_nav')), findsNothing);
+    expect(find.byKey(const Key('shell_nav')), findsOneWidget);
     expect(find.text('Кабинет'), findsOneWidget);
 
     // Грузчик: лента и рефералы.

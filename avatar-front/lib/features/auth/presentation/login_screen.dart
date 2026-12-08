@@ -252,9 +252,11 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 12),
               FilledButton(
                 key: const Key('login_send_code'),
-                onPressed: _busy || !_consent ? null : _sendCode,
+                onPressed: _busy ? null : _sendCode,
                 child: Text(_busy ? 'Отправляем…' : 'Получить код'),
               ),
+              const SizedBox(height: 10),
+              _legalLinks(),
               const SizedBox(height: 6),
               const Text(
                 key: Key('login_worker_hint'),
@@ -341,17 +343,31 @@ class _LoginScreenState extends State<LoginScreen> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   const Text(
-                    'Я принимаю ',
+                    'Я даю ',
                     style: TextStyle(fontSize: 12, color: AppColors.muted),
                   ),
-                  _legalLink(
-                      'политику конфиденциальности', LegalScreen.openPrivacy),
+                  TextButton(
+                    key: const Key('login_consent_open'),
+                    onPressed: _busy ? null : _showConsent,
+                    style: TextButton.styleFrom(
+                      minimumSize: Size.zero,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 2, vertical: 2),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      textStyle: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.brandBlue,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
+                    child: const Text(
+                        'согласие на обработку персональных данных'),
+                  ),
                   const Text(
-                    ' и ',
+                    ' и подтверждаю, что мне есть 18 лет',
                     style: TextStyle(fontSize: 12, color: AppColors.muted),
                   ),
-                  _legalLink(
-                      'пользовательское соглашение', LegalScreen.openTerms),
                 ],
               ),
             ),
@@ -359,8 +375,30 @@ class _LoginScreenState extends State<LoginScreen> {
         ],
       );
 
-  Widget _legalLink(String label, Future<void> Function(BuildContext) open) =>
+  Widget _legalLinks() => Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          const Text(
+            'Получая код, вы принимаете',
+            style: TextStyle(fontSize: 12, color: AppColors.muted),
+          ),
+          _legalLink('Пользовательское соглашение', LegalScreen.openTerms,
+              key: const Key('login_terms_link')),
+          const Text(' · ',
+              style: TextStyle(fontSize: 12, color: AppColors.muted)),
+          _legalLink('Политику конфиденциальности', LegalScreen.openPrivacy,
+              key: const Key('login_privacy_link')),
+        ],
+      );
+
+  Widget _legalLink(
+    String label,
+    Future<void> Function(BuildContext) open, {
+    Key? key,
+  }) =>
       TextButton(
+        key: key,
         onPressed: _busy ? null : () => open(context),
         style: TextButton.styleFrom(
           minimumSize: Size.zero,
@@ -374,5 +412,46 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
         child: Text(label),
+      );
+
+  Future<void> _showConsent() => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (ctx) => SafeArea(
+          child: ConstrainedBox(
+            constraints:
+                BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.85),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    consentTitle,
+                    style:
+                        TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    consentText,
+                    style: TextStyle(fontSize: 14, height: 1.45),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    key: const Key('login_consent_accept'),
+                    onPressed: () {
+                      setState(() {
+                        _consent = true;
+                        _error = null;
+                      });
+                      Navigator.pop(ctx);
+                    },
+                    child: const Text('Согласен(на)'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       );
 }
