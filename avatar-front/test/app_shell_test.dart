@@ -14,6 +14,7 @@ void main() {
     MockControls.randomErrorEveryN = 1000000;
     MockControls.simulateOffline = false;
     MockControls.simulateDispatcher = false;
+    MockControls.phoneAlreadyRegistered = false;
   });
 
   tearDown(() {
@@ -22,6 +23,7 @@ void main() {
     MockControls.randomErrorEveryN = 9;
     MockControls.simulateOffline = false;
     MockControls.simulateDispatcher = true;
+    MockControls.phoneAlreadyRegistered = false;
   });
 
   Future<void> settle(WidgetTester tester, [int frames = 4]) async {
@@ -110,6 +112,38 @@ void main() {
     await settle(tester);
 
     expect(find.byKey(const Key('shell_nav')), findsOneWidget);
+  });
+
+  testWidgets('регистрация: номер уже есть → просит войти в аккаунт',
+      (tester) async {
+    MockControls.phoneAlreadyRegistered = true;
+    await tester.pumpWidget(AvatarApp(repository: MockOrdersRepository()));
+    await settle(tester, 2);
+    await tester.ensureVisible(find.byKey(const Key('login_go_register')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('login_go_register')));
+    await settle(tester, 2);
+
+    await tester.enterText(find.byKey(const Key('register_name')), 'Иван');
+    await tester.enterText(find.byKey(const Key('register_phone')), '+79991234567');
+    await tester.ensureVisible(find.byKey(const Key('register_consent')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('register_consent')));
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('register_send_code')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('register_send_code')));
+    await settle(tester);
+    await tester.enterText(find.byKey(const Key('register_code')), '1234');
+    await tester.tap(find.byKey(const Key('register_submit')));
+    await settle(tester);
+
+    expect(find.byKey(const Key('register_error')), findsOneWidget);
+    expect(
+      find.text('Данный номер зарегистрирован. Войдите в свой аккаунт.'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('shell_nav')), findsNothing);
   });
 
   testWidgets('диспетчер: одобрение отклика с ETA', (tester) async {

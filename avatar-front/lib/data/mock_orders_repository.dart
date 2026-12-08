@@ -54,6 +54,9 @@ abstract final class MockControls {
   /// Отключить случайные задержки (для виджет-тестов: pump без таймеров).
   static bool instant = false;
 
+  /// Регистрация на уже существующий номер: вернуть «войдите в аккаунт».
+  static bool phoneAlreadyRegistered = false;
+
   /// Авто-решение диспетчера по отклику через 6 секунд (Future.delayed).
   /// В виджет-тестах выключать: висящий Timer ломает инвариант testWidgets.
   static bool simulateDispatcher = true;
@@ -528,6 +531,9 @@ class MockOrdersRepository implements OrdersRepository {
     String? consentVersion,
   }) =>
       _guard(() async {
+        if (MockControls.phoneAlreadyRegistered && fullName != null) {
+          throw Failures.phoneAlreadyRegistered();
+        }
         if (code.trim() == '0000') {
           throw const AppFailure(
             code: FailureCode.unauthorized,

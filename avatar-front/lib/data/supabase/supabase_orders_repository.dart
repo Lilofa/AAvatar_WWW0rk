@@ -47,6 +47,7 @@ class SupabaseOrdersRepository implements OrdersRepository {
         401 => Failures.unauthorized(),
         403 => Failures.forbidden(),
         400 => Failures.validation('code', 'Неверный или просроченный код. Запросите новый.'),
+        409 => Failures.phoneAlreadyRegistered(),
         _ => Failures.server(msg ?? e.reasonPhrase),
       };
     } catch (e) {

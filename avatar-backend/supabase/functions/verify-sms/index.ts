@@ -91,6 +91,9 @@ serve(async (req) => {
     let userId: string;
     if (profile) {
       if (profile.is_blocked) return json(req, { ok: false, error: "Account blocked" }, 403);
+      if (fullName) {
+        return json(req, { ok: false, error: "phone_already_registered" }, 409);
+      }
       userId = profile.id;
     } else {
       const { data: created, error: createErr } = await admin.auth.admin.createUser({

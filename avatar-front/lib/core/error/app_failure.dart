@@ -18,6 +18,7 @@ enum FailureCode {
   // доступ
   unauthorized,
   forbidden,
+  phoneAlreadyRegistered,
 
   // заказ
   orderNotFound,
@@ -188,6 +189,11 @@ abstract final class Failures {
   static AppFailure unauthorized() => const AppFailure(
         code: FailureCode.unauthorized,
         message: 'Сессия истекла. Войдите заново.',
+      );
+
+  static AppFailure phoneAlreadyRegistered() => const AppFailure(
+        code: FailureCode.phoneAlreadyRegistered,
+        message: 'Данный номер зарегистрирован. Войдите в свой аккаунт.',
       );
 }
 

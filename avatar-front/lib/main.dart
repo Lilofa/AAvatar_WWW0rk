@@ -175,12 +175,11 @@ class _AuthGateState extends State<AuthGate> {
 
   Future<void> _signOut() async {
     await widget.repository.signOut();
-    if (_isMock && mounted) {
-      setState(() {
-        _mockAuthed = false;
-        _showRegister = false;
-      });
-    }
+    if (!mounted) return;
+    setState(() {
+      _showRegister = false;
+      if (_isMock) _mockAuthed = false;
+    });
   }
 
   Widget _shell() => SignOutProvider(
