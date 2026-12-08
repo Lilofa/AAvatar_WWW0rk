@@ -20,8 +20,10 @@ abstract final class AppColors {
   // Нейтральная шкала.
   static const Color ink = Color(0xFF0F1B2D);
   static const Color inkSoft = Color(0xFF334155);
-  static const Color muted = Color(0xFF64748B);
-  static const Color faint = Color(0xFF94A3B8);
+  // Контраст на светлых фонах (background #F3F5F9 / surface #FFFFFF):
+  // muted ≈ 6.1:1, faint ≈ 4.7:1 — не ниже требования WCAG AA 4.5:1.
+  static const Color muted = Color(0xFF4E5D72);
+  static const Color faint = Color(0xFF5F6F86);
   static const Color border = Color(0xFFE2E8F0);
   static const Color background = Color(0xFFF3F5F9);
   static const Color surface = Colors.white;

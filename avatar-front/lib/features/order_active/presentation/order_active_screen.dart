@@ -18,11 +18,13 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/error/app_failure.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/app_widgets.dart';
 import '../../../data/orders_repository.dart';
+import '../../../data/supabase/mappers.dart';
 import '../../order_chat/presentation/order_chat_screen.dart';
 import '../../order_flow/domain/enums.dart';
 import '../../order_flow/domain/models.dart';
@@ -196,6 +198,28 @@ class _OrderActiveScreenState extends State<OrderActiveScreen> {
   bool get _finishedDone =>
       _stages.any((s) => s.stage == OrderStageType.finished);
 
+  void _openChat() => Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => OrderChatScreen(
+          repository: widget.repository,
+          orderId: widget.orderId,
+        ),
+      ));
+
+  Future<void> _callClient(String phone) async {
+    final uri = Uri(scheme: 'tel', path: phone);
+    var ok = false;
+    try {
+      ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      ok = false;
+    }
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Не удалось открыть звонилку')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loadError != null && _order == null) {
@@ -337,7 +361,7 @@ class _OrderActiveScreenState extends State<OrderActiveScreen> {
               Text(
                 order.taskDescription,
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.8),
+                  color: Colors.white.withValues(alpha: 0.92),
                   height: 1.35,
                 ),
               ),
@@ -365,6 +389,22 @@ class _OrderActiveScreenState extends State<OrderActiveScreen> {
                 ),
               ],
             ),
+            if (!order.clientIsMe &&
+                (order.clientPhone?.trim().isNotEmpty ?? false)) ...[
+              const SizedBox(height: 14),
+              OutlinedButton.icon(
+                key: const Key('active_call_btn'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  backgroundColor: Colors.white.withValues(alpha: 0.12),
+                  side: BorderSide(color: Colors.white.withValues(alpha: 0.5)),
+                  minimumSize: const Size(64, 44),
+                ),
+                onPressed: () => _callClient(order.clientPhone!),
+                icon: const Icon(Icons.phone_in_talk_outlined, size: 18),
+                label: Text('Позвонить · ${maskPhone(order.clientPhone)}'),
+              ),
+            ],
           ],
         ),
       );

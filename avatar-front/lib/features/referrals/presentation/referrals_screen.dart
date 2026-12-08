@@ -147,7 +147,7 @@ class _ReferralsScreenState extends State<ReferralsScreen> {
                         children: [
                           Text('Твой код приглашения',
                               style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.8))),
+                                  color: Colors.white.withValues(alpha: 0.92))),
                           const SizedBox(height: 6),
                           SelectableText(
                             info.code!,

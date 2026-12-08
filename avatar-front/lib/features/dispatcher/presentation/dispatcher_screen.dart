@@ -356,7 +356,22 @@ class _DispatcherOrderScreenState extends State<DispatcherOrderScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Заказ')),
+        appBar: AppBar(
+          title: const Text('Заказ'),
+          actions: [
+            IconButton(
+              key: const Key('disp_map_btn'),
+              tooltip: 'Карта бригады',
+              icon: const Icon(Icons.map_outlined),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => DispatcherMapScreen(
+                  repository: widget.repository,
+                  orderId: widget.orderId,
+                ),
+              )),
+            ),
+          ],
+        ),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [

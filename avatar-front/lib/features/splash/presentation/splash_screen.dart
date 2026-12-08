@@ -87,7 +87,7 @@ class _SplashGateState extends State<SplashGate>
                   Text(
                     'Используем силу с умом',
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.85),
+                      color: Colors.white.withValues(alpha: 0.92),
                       fontSize: 15,
                       letterSpacing: 0.2,
                     ),

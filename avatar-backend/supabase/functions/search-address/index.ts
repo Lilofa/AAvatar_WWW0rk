@@ -28,6 +28,7 @@ serve(async (req) => {
     url.searchParams.set("addressdetails", "1");
     url.searchParams.set("limit", "10");
     url.searchParams.set("countrycodes", "ru");
+    url.searchParams.set("accept-language", "ru");
 
     const res = await fetch(url.toString(), {
       headers: { "User-Agent": "AvatarApp/1.0" },
@@ -35,6 +36,7 @@ serve(async (req) => {
     });
     if (!res.ok) return json(req, { ok: false, error: "Upstream error" }, 502);
     const data = await res.json();
+    if (!Array.isArray(data)) return [];
 
     return json(req, {
       ok: true,

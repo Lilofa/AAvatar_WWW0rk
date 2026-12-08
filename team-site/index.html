@@ -46,6 +46,12 @@
   footer{background:#101828;color:#98a2b3;padding:32px 0;font-size:13px}
   footer a{color:#c7d0dd}
   .muted{color:var(--mut);font-size:14px}
+  .cookie{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#141417;color:#e6e8ee;padding:16px 0;box-shadow:0 -4px 20px rgba(0,0,0,.25)}
+  .cookie .wrap{display:flex;align-items:center;gap:16px;justify-content:space-between;flex-wrap:wrap}
+  .cookie p{font-size:13px;line-height:1.45;max-width:780px;color:#c9ced8}
+  .cookie a{color:#C8FF3D}
+  .cookie button{background:#C8FF3D;color:#111;border:0;border-radius:10px;padding:10px 22px;font-weight:800;font-size:14px;cursor:pointer}
+  @media(max-width:640px){.cookie .wrap{flex-direction:column;align-items:stretch}.cookie button{width:100%}}
 </style>
 </head>
 <body>
@@ -130,7 +136,33 @@
 
 <footer><div class="wrap">
   <p>Аватар-тим · Новосибирск · работаем удалённо по РФ и СНГ</p>
-  <p><a href="privacy.html">Политика конфиденциальности</a> · <a href="terms.html">Пользовательское соглашение</a></p>
+  <p><a href="privacy.html">Политика конфиденциальности</a> · <a href="terms.html">Пользовательское соглашение</a> · <a href="cookies.html">Политика cookie</a></p>
 </div></footer>
+
+<div class="cookie" id="cookie-banner" hidden>
+  <div class="wrap">
+    <p>Мы используем cookie и локальное хранилище, чтобы сайт работал корректно.
+    Подробнее — в <a href="cookies.html">политике cookie</a>.</p>
+    <button type="button" id="cookie-accept">Принять</button>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var banner = document.getElementById('cookie-banner');
+    var button = document.getElementById('cookie-accept');
+    try {
+      if (localStorage.getItem('cookie_accepted') !== 'true') {
+        banner.hidden = false;
+      }
+    } catch (e) {
+      banner.hidden = false;
+    }
+    button.addEventListener('click', function () {
+      try { localStorage.setItem('cookie_accepted', 'true'); } catch (e) {}
+      banner.hidden = true;
+    });
+  })();
+</script>
 </body>
 </html>
