@@ -98,8 +98,11 @@ void main() {
     await tester.enterText(find.byKey(const Key('register_name')), 'Иван');
     await tester.enterText(find.byKey(const Key('register_phone')), '+79991234567');
     await tester.ensureVisible(find.byKey(const Key('register_consent')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('register_consent')));
+    await tester.pump();
     await tester.ensureVisible(find.byKey(const Key('register_send_code')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('register_send_code')));
     await settle(tester);
     await tester.enterText(find.byKey(const Key('register_code')), '1234');
