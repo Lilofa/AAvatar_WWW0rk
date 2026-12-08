@@ -101,13 +101,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
         phone: _phoneNormalized,
         code: _code.text.trim(),
         fullName: _name.text.trim(),
-        consentVersion: kPdConsentVersion,
+        consentVersion: consentVersion,
       );
       if (mounted) widget.onAuthenticated(res);
     } on AppFailure catch (f) {
       if (mounted) setState(() => _error = f);
     } catch (e) {
-      if (mounted) setState(() => _error = Failures.server('auth', e.toString()));
+      if (mounted) setState(() => _error = Failures.server(e.toString()));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -226,7 +226,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
                 inputFormatters: [
                   FilteringTextInputFormatter.allow(RegExp(r'[+\d()\- ]')),
-                  _RuPhoneFormatter(),
+                  RuPhoneFormatter(),
                 ],
                 decoration: const InputDecoration(
                   labelText: 'Телефон',
@@ -287,7 +287,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 message: _error!.message,
               ),
             const SizedBox(height: 10),
-            const _LegalLinks(),
             TextButton(
               key: const Key('register_back_to_login'),
               onPressed: _busy ? null : widget.onBackToLogin,

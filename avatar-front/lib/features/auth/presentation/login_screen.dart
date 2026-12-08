@@ -131,14 +131,14 @@ class _LoginScreenState extends State<LoginScreen> {
       final res = await widget.repository.verifySmsCode(
         phone: _phoneNormalized,
         code: _code.text.trim(),
-        consentVersion: kPdConsentVersion,
+        consentVersion: consentVersion,
       );
       if (mounted) widget.onAuthenticated(res);
     } on AppFailure catch (f) {
       if (mounted) setState(() => _error = f);
     } catch (e) {
       if (mounted) {
-        setState(() => _error = Failures.server('auth', e.toString()));
+        setState(() => _error = Failures.server(e.toString()));
       }
     } finally {
       if (mounted) setState(() => _busy = false);

@@ -18,6 +18,7 @@ import '../../../data/orders_repository.dart';
 import '../../order_flow/domain/enums.dart';
 import '../../order_flow/domain/models.dart';
 import '../../worker_application/presentation/worker_application.dart';
+import 'dispatcher_map_screen.dart';
 
 class DispatcherScreen extends StatefulWidget {
   const DispatcherScreen({super.key, required this.repository});

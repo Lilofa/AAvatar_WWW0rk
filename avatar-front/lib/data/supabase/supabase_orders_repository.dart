@@ -996,6 +996,47 @@ class SupabaseOrdersRepository implements OrdersRepository {
     return path;
   }
 
+  @override
+  Future<Map<String, String>> appSettings() => _guard(() async {
+        final rows = await _client.from('app_settings').select('key,value');
+        return {
+          for (final r in rows)
+            r['key'].toString(): r['value']?.toString() ?? '',
+        };
+      });
+
+  @override
+  Future<void> makeAdmin({required String phone}) =>
+      _rpcVoid('make_admin', {'p_phone': phone});
+
+  @override
+  Future<void> processOrderDeadlines() =>
+      _rpcVoid('admin_process_order_deadlines');
+
+  @override
+  Future<List<AuditEntry>> recentAuditLog({int limit = 50}) => _guard(() async {
+        final rows = await _client
+            .from('audit_log')
+            .select()
+            .order('created_at', ascending: false)
+            .limit(limit);
+        return [
+          for (final r in rows)
+            AuditEntry(
+              id: r['id'].toString(),
+              userId: r['user_id'] as String?,
+              action: r['action']?.toString() ?? '',
+              entity: r['entity']?.toString() ?? '',
+              entityId: r['entity_id'] as String?,
+              createdAt: DateTime.tryParse(r['created_at']?.toString() ?? ''),
+              payload: r['payload'] is Map
+                  ? (r['payload'] as Map)
+                      .map((k, v) => MapEntry(k.toString(), v))
+                  : const {},
+            ),
+        ];
+      });
+
   final Map<String, ({String url, DateTime until})> _signed = {};
 
   @override

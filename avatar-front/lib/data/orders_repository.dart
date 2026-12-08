@@ -274,6 +274,31 @@ abstract interface class OrdersRepository {
   /// Временная (1 час) https-ссылка для показа вложения. Сервер выдаёт её только
   /// участникам заказа. null — ссылка не наша / нет доступа / файл удалён.
   Future<String?> resolveAttachmentUrl(String attachmentUrl);
+
+  Future<Map<String, String>> appSettings();
+  Future<void> makeAdmin({required String phone});
+  Future<void> processOrderDeadlines();
+  Future<List<AuditEntry>> recentAuditLog({int limit = 50});
+}
+
+class AuditEntry {
+  const AuditEntry({
+    required this.id,
+    required this.action,
+    required this.entity,
+    required this.createdAt,
+    this.userId,
+    this.entityId,
+    this.payload = const {},
+  });
+
+  final String id;
+  final String? userId;
+  final String action;
+  final String entity;
+  final String? entityId;
+  final DateTime? createdAt;
+  final Map<String, dynamic> payload;
 }
 
 /// Минимальный профиль текущего пользователя (core-слой, не мой).

@@ -48,6 +48,7 @@ class HomeShell extends StatelessWidget {
             key: ValueKey(profile.roles.map((r) => r.name).join(',')),
             profile: profile,
             repository: repository,
+            onSignedOut: onSignedOut,
           );
         },
       );
@@ -62,7 +63,12 @@ class _Tab {
 }
 
 class _Shell extends StatefulWidget {
-  const _Shell({super.key, required this.profile, required this.repository});
+  const _Shell({
+    super.key,
+    required this.profile,
+    required this.repository,
+    this.onSignedOut,
+  });
 
   final UserProfile profile;
   final OrdersRepository repository;

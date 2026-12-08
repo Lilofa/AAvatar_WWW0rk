@@ -1626,6 +1626,41 @@ class MockOrdersRepository implements OrdersRepository {
   @override
   Future<void> refreshCurrentUser() async {}
 
+  @override
+  Future<Map<String, String>> appSettings() => _guard(
+        () async => const {'support_contact': 'support@avatar-team.ru'},
+        errorEveryN: 0,
+      );
+
+  @override
+  Future<void> makeAdmin({required String phone}) =>
+      _guard(() async {}, errorEveryN: 0);
+
+  @override
+  Future<void> processOrderDeadlines() => _guard(() async {}, errorEveryN: 0);
+
+  @override
+  Future<List<AuditEntry>> recentAuditLog({int limit = 50}) => _guard(
+        () async => [
+          AuditEntry(
+            id: '1',
+            action: 'order_created',
+            entity: 'order',
+            entityId: 'ord-1001',
+            createdAt: _now().subtract(const Duration(minutes: 12)),
+            payload: const {'status': 'created'},
+          ),
+          AuditEntry(
+            id: '2',
+            action: 'lead_auto_assigned',
+            entity: 'order',
+            entityId: 'ord-1002',
+            createdAt: _now().subtract(const Duration(minutes: 4)),
+          ),
+        ],
+        errorEveryN: 0,
+      );
+
   Future<void> dispose() async {
     await _feedCtrl.close();
     for (final c in _stages.values) {

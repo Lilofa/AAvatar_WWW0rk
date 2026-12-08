@@ -198,13 +198,6 @@ class _OrderActiveScreenState extends State<OrderActiveScreen> {
   bool get _finishedDone =>
       _stages.any((s) => s.stage == OrderStageType.finished);
 
-  void _openChat() => Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => OrderChatScreen(
-          repository: widget.repository,
-          orderId: widget.orderId,
-        ),
-      ));
-
   Future<void> _callClient(String phone) async {
     final uri = Uri(scheme: 'tel', path: phone);
     var ok = false;
