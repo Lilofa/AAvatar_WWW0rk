@@ -10,6 +10,8 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'; // ДОБАВЛЕНО ДЛЯ РАБОТЫ С БАЗОЙ
 
 import '../../../core/error/app_failure.dart';
+import '../../../core/legal/consent_text.dart';
+import '../../../core/legal/legal_doc_screen.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/app_widgets.dart';
 import '../../../data/orders_repository.dart';
@@ -74,7 +76,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _busy = false;
   bool _consent = false;
   AppFailure? _error;
-  UserRole _role = UserRole.client;
+  bool _consent = false;
 
   @override
   void dispose() {
@@ -308,18 +310,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 onPressed: _busy || !_consent ? null : _sendCode,
                 child: Text(_busy ? 'Отправляем…' : 'Получить код'),
               ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  for (final r in const [UserRole.client, UserRole.porter]) ...[
-                    if (r == UserRole.porter) const SizedBox(width: 10),
-                    Expanded(child: _roleCard(r)),
-                  ],
-                ],
-              ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
+              const _LegalLinks(),
+              const SizedBox(height: 6),
               const Text(
-                'Роль нужна только при первой регистрации.',
+                key: Key('login_worker_hint'),
+                'Хотите работать грузчиком? Войдите и подайте заявку '
+                'в личном кабинете.',
+                textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12, color: AppColors.muted),
               ),
             ] else ...[

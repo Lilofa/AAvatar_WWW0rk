@@ -58,6 +58,9 @@ void main() {
     ));
     await settle(tester, 2);
     await tester.enterText(find.byKey(const Key('login_phone')), '9833559599');
+    await tester.ensureVisible(find.byKey(const Key('login_consent')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('login_consent')));
     await settle(tester, 2);
     await tester.pumpAndSettle();
     expect(
@@ -68,8 +71,10 @@ void main() {
       '+7(983)-355-95-99',
     );
     // лишние цифры не проглатываются молча: поле физически не вместит 12
-    await tester.enterText(
-        find.byKey(const Key('login_phone')), '98335595991234');
+    await tester.enterText(find.byKey(const Key('login_phone')), '98335595991234');
+    await tester.ensureVisible(find.byKey(const Key('login_consent')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('login_consent')));
     await settle(tester, 2);
     expect(
       tester
@@ -112,6 +117,9 @@ void main() {
     ));
     await settle(tester, 2);
     await tester.enterText(find.byKey(const Key('login_phone')), '92372');
+    await tester.ensureVisible(find.byKey(const Key('login_consent')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('login_consent')));
     await settle(tester, 2);
     // кнопка есть, но шаг кода не открыт и не откроется от отправки
     expect(find.byKey(const Key('login_code')), findsNothing);
@@ -144,9 +152,13 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(AvatarApp(repository: repo));
     await settle(tester, 2);
-    await tester.enterText(
-        find.byKey(const Key('login_phone')), '+79991234567');
-    await consentAndSend(tester);
+    await tester.enterText(find.byKey(const Key('login_phone')), '+79991234567');
+    await tester.ensureVisible(find.byKey(const Key('login_consent')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('login_consent')));
+    await tester.ensureVisible(find.byKey(const Key('login_send_code')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('login_send_code')));
     await settle(tester);
     await tester.enterText(find.byKey(const Key('login_code')), '1234');
     await tester.tap(find.byKey(const Key('login_submit')));
@@ -175,9 +187,13 @@ void main() {
 
     await tester.pumpWidget(AvatarApp(repository: repo));
     await settle(tester, 2);
-    await tester.enterText(
-        find.byKey(const Key('login_phone')), '+79991234567');
-    await consentAndSend(tester);
+    await tester.enterText(find.byKey(const Key('login_phone')), '+79991234567');
+    await tester.ensureVisible(find.byKey(const Key('login_consent')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('login_consent')));
+    await tester.ensureVisible(find.byKey(const Key('login_send_code')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('login_send_code')));
     await settle(tester);
     await tester.enterText(find.byKey(const Key('login_code')), '1234');
     await tester.tap(find.byKey(const Key('login_submit')));
@@ -222,9 +238,13 @@ void main() {
   testWidgets('пикер времени: 24 часа и по-русски (без AM/PM)', (tester) async {
     await tester.pumpWidget(AvatarApp(repository: MockOrdersRepository()));
     await settle(tester, 2);
-    await tester.enterText(
-        find.byKey(const Key('login_phone')), '+79991234567');
-    await consentAndSend(tester);
+    await tester.enterText(find.byKey(const Key('login_phone')), '+79991234567');
+    await tester.ensureVisible(find.byKey(const Key('login_consent')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('login_consent')));
+    await tester.ensureVisible(find.byKey(const Key('login_send_code')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('login_send_code')));
     await settle(tester);
     await tester.enterText(find.byKey(const Key('login_code')), '1234');
     await tester.tap(find.byKey(const Key('login_submit')));

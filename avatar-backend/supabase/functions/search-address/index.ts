@@ -1,29 +1,26 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
-
-const userAgent = "AvatarApp/1.0 (support@avatar-team.ru)";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+import { json, preflight, readBody } from "../_shared/http.ts";
 
 serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const early = preflight(req);
+  if (early) return early;
 
-  try {
-    const body = await req.json().catch(() => ({}));
-    const query = typeof body?.query === "string" ? body.query.trim() : "";
-    if (query.length < 3) return json({ ok: true, results: [] });
+  // Только для вошедших пользователей: публичный ключ (anon) не пускаем —
+  // иначе функция превращается в открытый прокси к Nominatim.
+  const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const supabase = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_ANON_KEY")!,
+    { auth: { persistSession: false } },
+  );
+  const { data: auth } = await supabase.auth.getUser(token);
+  if (!auth?.user) return json(req, { ok: false, error: "Unauthorized" }, 401);
 
-    const nominatim = await searchNominatim(query);
-    const results = nominatim.length > 0 ? nominatim : await searchPhoton(query);
-    return json({ ok: true, results });
-  } catch (_e) {
-    return json({ ok: true, results: [] });
-  }
-});
+  const body = await readBody(req);
+  const query = typeof body?.query === "string" ? body.query.trim().slice(0, 200) : "";
+  if (query.length < 3) return json(req, { ok: true, results: [] });
 
-async function searchNominatim(query: string) {
   try {
     const url = new URL("https://nominatim.openstreetmap.org/search");
     url.searchParams.set("q", query);
@@ -34,91 +31,24 @@ async function searchNominatim(query: string) {
     url.searchParams.set("accept-language", "ru");
 
     const res = await fetch(url.toString(), {
-      headers: { "User-Agent": userAgent, "Accept-Language": "ru" },
+      headers: { "User-Agent": "AvatarApp/1.0" },
       signal: AbortSignal.timeout(5000),
     });
-    if (!res.ok) return [];
+    if (!res.ok) return json(req, { ok: false, error: "Upstream error" }, 502);
     const data = await res.json();
     if (!Array.isArray(data)) return [];
 
-    return data
-      .map((item: any) => ({
-        display_name: String(item.display_name ?? "").trim(),
-        lat: Number(item.lat),
-        lng: Number(item.lon),
-        type: item.type,
-      }))
-      .filter((item) =>
-        item.display_name.length > 0 &&
-        Number.isFinite(item.lat) &&
-        Number.isFinite(item.lng)
-      );
-  } catch (_e) {
-    return [];
-  }
-}
-
-async function searchPhoton(query: string) {
-  try {
-    const url = new URL("https://photon.komoot.io/api/");
-    url.searchParams.set("q", query);
-    url.searchParams.set("lang", "ru");
-    url.searchParams.set("limit", "10");
-    url.searchParams.set("lat", "55.0302");
-    url.searchParams.set("lon", "82.9204");
-
-    const res = await fetch(url.toString(), {
-      headers: { "User-Agent": userAgent, "Accept-Language": "ru" },
-      signal: AbortSignal.timeout(5000),
+    return json(req, {
+      ok: true,
+      results: (Array.isArray(data) ? data : []).map((item: any) => ({
+        display_name: String(item.display_name ?? "").slice(0, 300),
+        lat: parseFloat(item.lat),
+        lng: parseFloat(item.lon),
+        type: String(item.type ?? ""),
+      })),
     });
-    if (!res.ok) return [];
-    const data = await res.json();
-    const features = Array.isArray(data?.features) ? data.features : [];
-
-    const results = [];
-    for (const feature of features) {
-      const props = feature?.properties ?? {};
-      if (props.countrycode && props.countrycode !== "RU") continue;
-      const coords = feature?.geometry?.coordinates;
-      if (!Array.isArray(coords) || coords.length < 2) continue;
-      const lng = Number(coords[0]);
-      const lat = Number(coords[1]);
-      if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
-
-      const street = [props.street, props.housenumber]
-        .filter((part) => typeof part === "string" && part.trim().length > 0)
-        .join(", ");
-      const name = typeof props.name === "string" ? props.name.trim() : "";
-      const city = props.city ?? props.town ?? props.village ?? "";
-      const parts = [
-        name && name !== props.street ? name : "",
-        street,
-        props.district ?? "",
-        city,
-        props.state ?? "",
-        props.country ?? "",
-      ]
-        .map((part) => String(part ?? "").trim())
-        .filter((part, index, all) => part.length > 0 && all.indexOf(part) === index);
-
-      const displayName = parts.join(", ");
-      if (!displayName) continue;
-      results.push({
-        display_name: displayName,
-        lat,
-        lng,
-        type: props.osm_value ?? props.type ?? "place",
-      });
-    }
-    return results;
-  } catch (_e) {
-    return [];
+  } catch (e) {
+    console.error("search-address", e);
+    return json(req, { ok: false, error: "Internal error" }, 500);
   }
-}
-
-function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-}
+});

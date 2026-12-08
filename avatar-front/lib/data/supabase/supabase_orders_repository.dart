@@ -41,9 +41,14 @@ class SupabaseOrdersRepository implements OrdersRepository {
       rethrow;
     } on FunctionException catch (e) {
       // edge-функции отвечают {ok:false,error:'...'} с 4xx/5xx
-      final msg = (e.details is Map ? (e.details as Map)['error'] : e.details)
-          ?.toString();
-      throw Failures.server(msg ?? e.reasonPhrase);
+      final msg = (e.details is Map ? (e.details as Map)['error'] : e.details)?.toString();
+      throw switch (e.status) {
+        429 => Failures.rateLimited(),
+        401 => Failures.unauthorized(),
+        403 => Failures.forbidden(),
+        400 => Failures.validation('code', 'Неверный или просроченный код. Запросите новый.'),
+        _ => Failures.server(msg ?? e.reasonPhrase),
+      };
     } catch (e) {
       final f = _err.map(e);
       AppMonitor.failure(f, where: 'data');
@@ -121,6 +126,17 @@ class SupabaseOrdersRepository implements OrdersRepository {
   // ═══════════════════════════════════════════════════════════
 
   @override
+  Future<void> signOut() async {
+    _profileCache.clear();
+    _signed.clear();
+    try {
+      // gotrue стирает локальную сессию ДО сетевого вызова, поэтому даже
+      // без интернета пользователь выходит; ошибку сети просто глотаем.
+      await _client.auth.signOut();
+    } catch (_) {}
+  }
+
+  @override
   Future<void> sendSmsCode({required String phone}) => _guard(() async {
         await _invokeJson('send-sms', {'phone': phone});
       });
@@ -129,15 +145,15 @@ class SupabaseOrdersRepository implements OrdersRepository {
   Future<AuthResult> verifySmsCode({
     required String phone,
     required String code,
-    UserRole? role,
     String? fullName,
+    String? consentVersion,
   }) =>
       _guard(() async {
         final data = await _invokeJson('verify-sms', {
           'phone': phone,
           'code': code,
-          if (role != null) 'role': role.name,
           if (fullName != null) 'full_name': fullName,
+          if (consentVersion != null) 'consent_version': consentVersion,
         });
         final tokenHash = data['token_hash'] as String?;
         if (tokenHash == null) throw Failures.unauthorized();
@@ -177,15 +193,67 @@ class SupabaseOrdersRepository implements OrdersRepository {
         }
 
         yield await load(_client.auth.currentUser?.id);
-        yield* _client.auth.onAuthStateChange
-            .asyncMap((state) => load(state.session?.user.id));
+        // Профиль перечитываем при смене сессии и по [refreshCurrentUser]
+        // (например, диспетчер одобрил заявку — появилась роль грузчика).
+        final ids = StreamController<String?>();
+        final onAuth = _client.auth.onAuthStateChange
+            .listen((state) => ids.add(state.session?.user.id));
+        final onRefresh = _profileRefresh.stream
+            .listen((_) => ids.add(_client.auth.currentUser?.id));
+        try {
+          yield* ids.stream.asyncMap(load);
+        } finally {
+          await onAuth.cancel();
+          await onRefresh.cancel();
+          await ids.close();
+        }
+      });
+
+  final StreamController<void> _profileRefresh =
+      StreamController<void>.broadcast();
+
+  @override
+  Future<void> setOrderPayment({
+    required String orderId,
+    required PaymentStatus status,
+    num? amount,
+    PaymentMethod? method,
+  }) =>
+      _guard(() async {
+        await _client.rpc('set_order_payment', params: {
+          'p_order_id': orderId,
+          'p_status': status.name,
+          'p_amount': amount,
+          'p_method': method?.wire,
+        });
       });
 
   @override
-  Future<PorterProfile> getPorterProfile({required String userId}) =>
-      _guard(() async {
-        final row =
-            await _client.from('profiles').select().eq('id', userId).single();
+  Future<void> deleteMyAccount() => _guard(() async {
+        final res = await _invokeJson('delete-account', const {});
+        if (res['ok'] != true) {
+          throw Failures.server('${res['error'] ?? 'Не удалось удалить аккаунт.'}');
+        }
+        await signOut();
+      });
+
+  @override
+  Future<void> updateMyCity(String city) => _guard(() async {
+        final uid = _client.auth.currentUser?.id;
+        if (uid == null) throw Failures.unauthorized();
+        await _client.from('profiles').update({'city': city}).eq('id', uid);
+        await refreshCurrentUser();
+      });
+
+  @override
+  Future<void> refreshCurrentUser() async {
+    _profileCache.clear();
+    _profileRefresh.add(null);
+  }
+
+  @override
+  Future<PorterProfile> getPorterProfile({required String userId}) => _guard(() async {
+        final row = await _client.from('profiles').select().eq('id', userId).single();
         final count = await _client
             .from('profiles')
             .count(CountOption.exact)
@@ -327,8 +395,10 @@ class SupabaseOrdersRepository implements OrdersRepository {
 
   @override
   Future<Order> getOrder({required String orderId}) => _guard(() async {
-        final row =
-            await _client.from('orders').select().eq('id', orderId).single();
+        // Через get_order_safe (миграция 20261126140000): телефон для связи и
+        // подъезд хранятся отдельно и приходят только тем, кому положено.
+        final row = await _rpcJson('get_order_safe', {'p_order_id': orderId});
+        if (row.isEmpty) throw Failures.orderNotFound();
         final my = await _myResponsesFor([orderId]);
         return orderFromRow(row,
             myResponseStatus: my[orderId],
@@ -812,8 +882,12 @@ class SupabaseOrdersRepository implements OrdersRepository {
     required String fileName,
   }) =>
       _guard(() async {
-        final path =
-            '$orderId/${DateTime.now().millisecondsSinceEpoch}_$fileName';
+        // Имя файла от пользователя в путь не берём как есть: только безопасные символы.
+        final safe = fileName
+            .replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_')
+            .replaceAll('..', '_');
+        final path = '$orderId/${DateTime.now().millisecondsSinceEpoch}_'
+            '${safe.isEmpty ? 'photo.jpg' : safe}';
         await _client.storage.from('orders').uploadBinary(
               path,
               bytes,
@@ -822,66 +896,126 @@ class SupabaseOrdersRepository implements OrdersRepository {
                 upsert: false,
               ),
             );
-        return _client.storage.from('orders').getPublicUrl(path);
+        return '$attachmentScheme$path';
       });
 
   // ═══════════════════════════════════════════════════════════
-  // 12. АККАУНТ, НАСТРОЙКИ, АДМИНКА
+  // 12. ЗАЯВКА НА РАБОТУ ГРУЗЧИКОМ
   // ═══════════════════════════════════════════════════════════
 
-  @override
-  Future<void> deleteMyAccount() => _guard(() async {
-        await _client.rpc('delete_my_account');
-        _profileCache.clear();
-        // RPC удаляет auth.users; сессия уже невалидна, но пробуем закрыть
-        // её локально, чтобы AuthGate гарантированно вернул экран входа.
-        try {
-          await _client.auth.signOut();
-        } catch (_) {
-          // пользователь уже удалён — это ожидаемо
-        }
-      });
+  static WorkerApplication _appFromRow(Map<String, dynamic> r,
+          {String? phone}) =>
+      WorkerApplication(
+        id: r['id'] as String,
+        userId: r['user_id'] as String,
+        fullName: (r['full_name'] ?? '') as String,
+        city: (r['city'] ?? '') as String,
+        status: WorkerApplicationStatus.fromWire(r['status'] as String?),
+        experience: r['experience'] as String?,
+        rejectReason: r['reject_reason'] as String?,
+        phone: phone,
+        createdAt: DateTime.tryParse('${r['created_at']}')?.toLocal(),
+      );
 
   @override
-  Future<Map<String, String>> appSettings() => _guard(() async {
-        final rows = await _client.from('app_settings').select('key,value');
-        return {
-          for (final r in rows)
-            r['key'].toString(): r['value']?.toString() ?? '',
-        };
-      });
-
-  @override
-  Future<void> makeAdmin({required String phone}) =>
-      _rpcVoid('make_admin', {'p_phone': phone});
-
-  @override
-  Future<void> processOrderDeadlines() =>
-      _rpcVoid('admin_process_order_deadlines');
-
-  @override
-  Future<List<AuditEntry>> recentAuditLog({int limit = 50}) => _guard(() async {
-        final rows = await _client
-            .from('audit_log')
+  Future<WorkerApplication?> myWorkerApplication() => _guard(() async {
+        final uid = _client.auth.currentUser?.id;
+        if (uid == null) throw Failures.unauthorized();
+        final row = await _client
+            .from('worker_applications')
             .select()
+            .eq('user_id', uid)
             .order('created_at', ascending: false)
-            .limit(limit);
+            .limit(1)
+            .maybeSingle();
+        return row == null ? null : _appFromRow(row);
+      });
+
+  @override
+  Future<void> submitWorkerApplication({
+    required String fullName,
+    required String city,
+    String? experience,
+  }) =>
+      _guard(() async {
+        await _client.rpc('submit_worker_application', params: {
+          'p_full_name': fullName,
+          'p_city': city,
+          'p_experience': experience,
+        });
+      });
+
+  @override
+  Future<List<WorkerApplication>> pendingWorkerApplications() =>
+      _guard(() async {
+        final rows = await _client
+            .from('worker_applications')
+            .select()
+            .eq('status', 'pending')
+            .order('created_at')
+            .limit(100);
+        final list = List<Map<String, dynamic>>.from(rows);
+        final profiles =
+            await _profilesById(list.map((r) => r['user_id'] as String));
         return [
-          for (final r in rows)
-            AuditEntry(
-              id: r['id'].toString(),
-              userId: r['user_id'] as String?,
-              action: r['action']?.toString() ?? '',
-              entity: r['entity']?.toString() ?? '',
-              entityId: r['entity_id'] as String?,
-              createdAt: DateTime.tryParse(r['created_at']?.toString() ?? ''),
-              payload: r['payload'] is Map
-                  ? (r['payload'] as Map)
-                      .map((k, v) => MapEntry(k.toString(), v))
-                  : const {},
-            ),
+          for (final r in list)
+            _appFromRow(r,
+                phone: profiles[r['user_id']]?['phone'] as String?),
         ];
       });
+
+  @override
+  Future<void> reviewWorkerApplication({
+    required String id,
+    required bool approve,
+    String? reason,
+  }) =>
+      _guard(() async {
+        await _client.rpc('review_worker_application', params: {
+          'p_id': id,
+          'p_approve': approve,
+          'p_reason': reason,
+        });
+      });
+
+  /// Префикс ссылок на приватные фото заказа в messages.attachment_url.
+  static const attachmentScheme = 'storage://orders/';
+
+  /// Путь объекта в бакете 'orders' из ссылки в сообщении, или null.
+  /// Понимает и старые публичные ссылки (до миграции 20261119120000).
+  static String? attachmentPath(String url) {
+    String? path;
+    if (url.startsWith(attachmentScheme)) {
+      path = url.substring(attachmentScheme.length);
+    } else {
+      const legacy = '/storage/v1/object/public/orders/';
+      final i = url.indexOf(legacy);
+      if (i >= 0) path = url.substring(i + legacy.length);
+    }
+    if (path == null || path.isEmpty || path.contains('..')) return null;
+    return path;
+  }
+
+  final Map<String, ({String url, DateTime until})> _signed = {};
+
+  @override
+  Future<String?> resolveAttachmentUrl(String attachmentUrl) async {
+    final path = attachmentPath(attachmentUrl);
+    if (path == null) return null;
+    final hit = _signed[path];
+    if (hit != null && DateTime.now().isBefore(hit.until)) return hit.url;
+    try {
+      final url =
+          await _client.storage.from('orders').createSignedUrl(path, 3600);
+      _signed[path] = (
+        url: url,
+        until: DateTime.now().add(const Duration(minutes: 50)),
+      );
+      return url;
+    } catch (_) {
+      return null; // нет доступа (не участник) или файла нет
+    }
+  }
 }
 
 /// Удобство: первая роль профиля для подписи автора в чате.

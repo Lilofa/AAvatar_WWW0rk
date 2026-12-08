@@ -92,15 +92,23 @@ abstract interface class OrdersRepository {
   // ── 1. АВТОРИЗАЦИЯ И ПРОФИЛЬ ──────────────────────────────
   Future<void> sendSmsCode({required String phone});
 
-  /// [role] и [fullName] используются edge-функцией verify-sms только при
-  /// ПЕРВОЙ регистрации пользователя (повторный вход их игнорирует).
+  /// [fullName] используется edge-функцией verify-sms только при ПЕРВОЙ
+  /// регистрации. Роль не передаётся: все регистрируются заказчиками,
+  /// грузчиком — по заявке ([submitWorkerApplication]).
   Future<AuthResult> verifySmsCode({
     required String phone,
     required String code,
-    UserRole? role,
     String? fullName,
+
+    /// Версия текста согласия на обработку ПДн, которое пользователь принял
+    /// (хранится в профиле как доказательство).
+    String? consentVersion,
   });
   Stream<UserProfile?> watchCurrentUser();
+
+  /// Выход: сессия стирается ЛОКАЛЬНО всегда (даже без сети), сервер
+  /// уведомляется по возможности. Не бросает — выйти должно получаться всегда.
+  Future<void> signOut();
   Future<PorterProfile> getPorterProfile({required String userId});
   Future<String?> getReferralCode({required String userId});
 
@@ -154,8 +162,8 @@ abstract interface class OrdersRepository {
   Stream<List<ChatMessage>> watchOrderChat(
       {required String orderId, int limit = 50});
 
-  /// [attachmentUrl] — публичная ссылка на фото из бакета 'orders'
-  /// (uploadOrderPhoto). Бэк: колонка messages.attachment_url (миграция
+  /// [attachmentUrl] — ссылка на фото из uploadOrderPhoto
+  /// (storage://orders/<orderId>/<file>; бакет приватный). Бэк: колонка messages.attachment_url (миграция
   /// 20260930120000, предложил агент, применяет Матвей).
   Future<void> sendOrderChatMessage({
     required String orderId,
@@ -204,52 +212,68 @@ abstract interface class OrdersRepository {
   Future<String> ensureReferralCode();
 
   // ── 10. ФОТО ЗАКАЗА (storage bucket 'orders', миграция 18.09) ──
-  /// Загрузить фото к заказу; возвращает публичный URL для вставки в отзыв/чат.
+  /// Загрузить фото к заказу. Возвращает ссылку `storage://orders/<orderId>/…`
+  /// для messages.attachment_url. Бакет приватный (миграция 20261119120000):
+  /// показывать фото — только через [resolveAttachmentUrl].
   Future<String> uploadOrderPhoto({
     required String orderId,
     required Uint8List bytes,
     required String fileName,
   });
 
-  // ── 12. АККАУНТ, НАСТРОЙКИ, АДМИНКА (релиз 1.0.0) ─────────
-  /// 152-ФЗ: удалить аккаунт и связанные персональные данные.
-  /// Live-реализация также завершает сессию.
-  Future<void> deleteMyAccount();
+  // ── 12. ЗАЯВКА НА РАБОТУ ГРУЗЧИКОМ (миграция 20261126120000) ──
+  /// Регистрация — только заказчиком. Грузчиком становятся по заявке из
+  /// кабинета; одобряет диспетчер/админ, после чего у профиля появляется роль
+  /// porter (и вкладки грузчика).
 
-  /// Публичные настройки приложения (app_settings: key → value).
-  /// Используются для support_contact, чтобы не хардкодить контакты.
-  Future<Map<String, String>> appSettings();
+  /// Последняя заявка текущего пользователя или null, если не подавал.
+  Future<WorkerApplication?> myWorkerApplication();
 
-  /// Выдать роль admin пользователю по номеру телефона.
-  /// Права проверяет бэкенд (RPC make_admin).
-  Future<void> makeAdmin({required String phone});
-
-  /// Ручной запуск обработки дедлайнов из debug-панели (admin-only RPC).
-  Future<void> processOrderDeadlines();
-
-  /// Последние записи audit_log (только для админа по RLS).
-  Future<List<AuditEntry>> recentAuditLog({int limit = 50});
-}
-
-/// Строка журнала действий (audit_log).
-class AuditEntry {
-  const AuditEntry({
-    required this.id,
-    required this.action,
-    required this.entity,
-    required this.createdAt,
-    this.userId,
-    this.entityId,
-    this.payload = const {},
+  /// Подать заявку. Ошибки: уже грузчик / заявка уже на рассмотрении /
+  /// больше 3 заявок за 30 дней.
+  Future<void> submitWorkerApplication({
+    required String fullName,
+    required String city,
+    String? experience,
   });
 
-  final String id;
-  final String? userId;
-  final String action;
-  final String entity;
-  final String? entityId;
-  final DateTime? createdAt;
-  final Map<String, dynamic> payload;
+  /// Заявки на рассмотрении — для диспетчера/админа.
+  Future<List<WorkerApplication>> pendingWorkerApplications();
+
+  /// Одобрить или отклонить (с причиной) — диспетчер/админ.
+  Future<void> reviewWorkerApplication({
+    required String id,
+    required bool approve,
+    String? reason,
+  });
+
+  /// Сохранить город пользователя (profiles.city). Определяется на телефоне
+  /// по приблизительной геопозиции или выбирается вручную; координаты на
+  /// сервер не отправляются — только название города.
+  Future<void> updateMyCity(String city);
+
+  // ── 13. ОПЛАТА ─────────────────────────────────────────────
+  /// Отметить оплату заказа (диспетчер/админ). [amount] по умолчанию —
+  /// цена заказа; [method] — если клиент заплатил иначе, чем выбрал.
+  Future<void> setOrderPayment({
+    required String orderId,
+    required PaymentStatus status,
+    num? amount,
+    PaymentMethod? method,
+  });
+
+  /// Удалить аккаунт (Политика, п. 10): edge-функция delete-account стирает
+  /// имя, телефон, переписку и фото, заказы остаются обезличенными для учёта.
+  /// После успеха локальная сессия тоже стирается.
+  Future<void> deleteMyAccount();
+
+  /// Перечитать профиль (роли) и отдать его в [watchCurrentUser] —
+  /// например, после одобрения заявки.
+  Future<void> refreshCurrentUser();
+
+  /// Временная (1 час) https-ссылка для показа вложения. Сервер выдаёт её только
+  /// участникам заказа. null — ссылка не наша / нет доступа / файл удалён.
+  Future<String?> resolveAttachmentUrl(String attachmentUrl);
 }
 
 /// Минимальный профиль текущего пользователя (core-слой, не мой).
@@ -262,6 +286,7 @@ class UserProfile {
     required this.name,
     this.avatarUrl,
     this.isActive = true,
+    this.city,
   });
 
   final String id;
@@ -270,6 +295,10 @@ class UserProfile {
   final String name;
   final String? avatarUrl;
   final bool isActive;
+
+  /// Город работы/проживания (profiles.city): определяется по приблизительной
+  /// геопозиции на телефоне или выбирается вручную.
+  final String? city;
 
   bool has(UserRole r) => roles.contains(r);
   bool get isPorter => has(UserRole.porter);
