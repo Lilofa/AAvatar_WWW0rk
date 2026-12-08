@@ -37,22 +37,51 @@
 --   20260930120000_messages_attachment.sql
 -- Дубли 20260915*≡20260917* идемпотентны (OR REPLACE) — можно гнать оба.
 
--- ---------- ШАГ B. ГРАНТЫ (главная подозреваемая причина) ----------
+-- ---------- ШАГ B. ГРАНТЫ (безопасный список) ----------
 -- PostgREST не показывает функцию роли, у которой нет EXECUTE → клиент получает
--- PGRST202, как будто функции нет. Миграции дают грант только `authenticated`,
--- а часть функций ещё и REVOKE FROM PUBLIC — отсюда 6 видимых из 35.
+-- PGRST202, как будто функции нет.
+--
+-- ⚠️ Раньше здесь был «grant execute on all functions to authenticated».
+-- Это заново открывало process_order_deadlines, auto_decline_stale_responses,
+-- accept_order и другие служебные функции. Теперь гранты выдаёт миграция
+-- 20261115120000_release_security_hardening.sql, а этот скрипт только
+-- проверяет, что нужные клиенту RPC видимы.
 do $$
-declare r record;
+declare
+  v_sig text;
+  v_list text[] := array[
+    'public.get_pending_review_count()',
+    'public.current_user_role()',
+    'public.quote_order(integer, integer, text, text)',
+    'public.quote_order_detailed(integer, integer, text, text)',
+    'public.respond_to_order(uuid, integer)',
+    'public.cancel_response(uuid)',
+    'public.get_stage_availability(uuid)',
+    'public.mark_stage(uuid, text, jsonb)',
+    'public.submit_delay_reason(uuid, text)',
+    'public.finish_order(uuid, boolean, text)',
+    'public.submit_review(uuid, integer, text, uuid)',
+    'public.get_order_safe(uuid)',
+    'public.update_porter_location(uuid, numeric, numeric, numeric)',
+    'public.switch_role(text)',
+    'public.add_role(text)',
+    'public.make_admin(text)',
+    'public.delete_my_account()',
+    'public.admin_process_order_deadlines()',
+    'public.cancel_order(uuid, text)',
+    'public.ensure_referral_code()',
+    'public.register_device_token(text, text)'
+  ];
 begin
-  for r in
-    select p.oid, p.proname
-    from pg_proc p
-    join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'public'
-      and p.prokind = 'f'                      -- триггерные (prokind='t') не трогаем
-  loop
-    execute format('grant execute on function %s to authenticated',
-                   r.oid::regprocedure);
+  foreach v_sig in array v_list loop
+    begin
+      execute format('revoke all on function %s from public', v_sig);
+      execute format('revoke all on function %s from anon', v_sig);
+      execute format('grant execute on function %s to authenticated', v_sig);
+      execute format('grant execute on function %s to service_role', v_sig);
+    exception when undefined_function then
+      raise notice 'skip missing function %', v_sig;
+    end;
   end loop;
 end $$;
 

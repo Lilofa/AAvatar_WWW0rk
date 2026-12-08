@@ -30,8 +30,20 @@ void main() {
     }
   }
 
+  Future<void> acceptConsent(WidgetTester tester) async {
+    final consent = find.byKey(const Key('login_consent'));
+    await tester.ensureVisible(consent);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(consent);
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+
   Future<void> login(WidgetTester tester) async {
-    await tester.enterText(find.byKey(const Key('login_phone')), '+79991234567');
+    await tester.enterText(
+        find.byKey(const Key('login_phone')), '+79991234567');
+    await acceptConsent(tester);
+    await tester.ensureVisible(find.byKey(const Key('login_send_code')));
+    await tester.pump(const Duration(milliseconds: 200));
     await tester.tap(find.byKey(const Key('login_send_code')));
     await settle(tester);
     await tester.enterText(find.byKey(const Key('login_code')), '1234');
@@ -39,7 +51,8 @@ void main() {
     await settle(tester);
   }
 
-  testWidgets('вход по SMS: код принят, shell с табами по ролям', (tester) async {
+  testWidgets('вход по SMS: код принят, shell с табами по ролям',
+      (tester) async {
     await tester.pumpWidget(AvatarApp(repository: MockOrdersRepository()));
     await settle(tester, 2);
     expect(find.byKey(const Key('login_phone')), findsOneWidget);
@@ -56,7 +69,11 @@ void main() {
   testWidgets('вход: код 0000 → ошибка, остаёмся на логине', (tester) async {
     await tester.pumpWidget(AvatarApp(repository: MockOrdersRepository()));
     await settle(tester, 2);
-    await tester.enterText(find.byKey(const Key('login_phone')), '+79991234567');
+    await tester.enterText(
+        find.byKey(const Key('login_phone')), '+79991234567');
+    await acceptConsent(tester);
+    await tester.ensureVisible(find.byKey(const Key('login_send_code')));
+    await tester.pump(const Duration(milliseconds: 200));
     await tester.tap(find.byKey(const Key('login_send_code')));
     await settle(tester);
     await tester.enterText(find.byKey(const Key('login_code')), '0000');
@@ -92,8 +109,10 @@ void main() {
     expect(find.text('Артём'), findsWidgets);
   });
 
-  testWidgets('диспетчер: принудительное закрытие с комментарием', (tester) async {
+  testWidgets('диспетчер: принудительное закрытие с комментарием',
+      (tester) async {
     final repo = MockOrdersRepository();
+    await repo.respondToOrder(orderId: 'ord-1001', etaMinutes: 20);
     await tester.pumpWidget(AvatarApp(repository: repo));
     await settle(tester, 2);
     await login(tester);

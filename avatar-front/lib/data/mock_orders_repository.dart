@@ -26,6 +26,7 @@ import '../features/order_flow/domain/enums.dart';
 import '../features/order_flow/domain/models.dart';
 import '../features/order_flow/domain/order_state_machine.dart';
 import '../features/order_flow/domain/pricing.dart';
+import 'local_address_suggestions.dart';
 import 'orders_repository.dart';
 
 /// Какой режим сейчас форсирует debug-меню.
@@ -204,7 +205,8 @@ class MockOrdersRepository implements OrdersRepository {
       status: OrderStatus.new_,
       urgency: OrderUrgency.advance,
       taskTitle: 'Погрузка фуры утром',
-      taskDescription: 'Загрузить паллеты в фуру, работа на складе, есть рохля.',
+      taskDescription:
+          'Загрузить паллеты в фуру, работа на складе, есть рохля.',
       clientTariffHint: 'Ночной/утренний',
       porterTariffHint: '400 ₽/час',
       createdAt: base.subtract(const Duration(hours: 5)),
@@ -226,7 +228,8 @@ class MockOrdersRepository implements OrdersRepository {
     ));
 
     // 5b. Утренний одобренный заказ, где я в бригаде: предупреждения о дедлайне.
-    final morningApproved = DateTime(tomorrow.year, tomorrow.month, tomorrow.day, 7, 0);
+    final morningApproved =
+        DateTime(tomorrow.year, tomorrow.month, tomorrow.day, 7, 0);
     _addOrder(Order(
       id: 'ord-1006',
       clientId: _client,
@@ -243,7 +246,12 @@ class MockOrdersRepository implements OrdersRepository {
     _orderTakers['ord-1006'] = [
       const OrderTaker(
         orderId: 'ord-1006',
-        porter: PorterBrief(id: _me, name: 'Артём', rating: 212, completedCount: 131, isLead: true),
+        porter: PorterBrief(
+            id: _me,
+            name: 'Артём',
+            rating: 212,
+            completedCount: 131,
+            isLead: true),
         isLead: true,
         etaMinutes: 20,
       ),
@@ -261,7 +269,8 @@ class MockOrdersRepository implements OrdersRepository {
       status: OrderStatus.inProgress,
       urgency: OrderUrgency.current,
       taskTitle: 'Квартирный переезд',
-      taskDescription: 'Вынести вещи из квартиры, погрузить, поднять на новом адресе.',
+      taskDescription:
+          'Вынести вещи из квартиры, погрузить, поднять на новом адресе.',
       entrance: '2-й подъезд, код 45К6, этаж 4, лифт работает',
       clientPhone: '+7 913 111-22-33',
       resultComment: null,
@@ -359,7 +368,8 @@ class MockOrdersRepository implements OrdersRepository {
     // этот баг пойман глазами на первом же скрине (Карла Маркса, 30).
     // onlyMine — вкладка «Мои»: там нужны все мои живые заказы, включая активные.
     var list = _orders.values
-        .where((o) => f.onlyMine ? o.status.isLive : o.status == OrderStatus.new_)
+        .where(
+            (o) => f.onlyMine ? o.status.isLive : o.status == OrderStatus.new_)
         .toList();
     if (f.urgencies != null && f.urgencies!.isNotEmpty) {
       list = list.where((o) => f.urgencies!.contains(o.urgency)).toList();
@@ -371,12 +381,17 @@ class MockOrdersRepository implements OrdersRepository {
           .toSet();
       list = list.where((o) => mine.contains(o.id)).toList();
     }
-    if (f.dateFrom != null) list = list.where((o) => !o.timeStart.isBefore(f.dateFrom!)).toList();
-    if (f.dateTo != null) list = list.where((o) => !o.timeStart.isAfter(f.dateTo!)).toList();
+    if (f.dateFrom != null) {
+      list = list.where((o) => !o.timeStart.isBefore(f.dateFrom!)).toList();
+    }
+    if (f.dateTo != null) {
+      list = list.where((o) => !o.timeStart.isAfter(f.dateTo!)).toList();
+    }
 
     // Срочные сверху, затем по времени начала.
     list.sort((a, b) {
-      final byUrgency = (b.urgency.isImmediate ? 1 : 0).compareTo(a.urgency.isImmediate ? 1 : 0);
+      final byUrgency = (b.urgency.isImmediate ? 1 : 0)
+          .compareTo(a.urgency.isImmediate ? 1 : 0);
       if (byUrgency != 0) return byUrgency;
       return a.timeStart.compareTo(b.timeStart);
     });
@@ -437,20 +452,20 @@ class MockOrdersRepository implements OrdersRepository {
     if (!_feedCtrl.isClosed) _feedCtrl.add(_visibleFeed(FeedFilter.all));
   }
 
-  StreamController<List<OrderStage>> _stageCtrl(String id) =>
-      _stages.putIfAbsent(id, () => StreamController<List<OrderStage>>.broadcast());
+  StreamController<List<OrderStage>> _stageCtrl(String id) => _stages
+      .putIfAbsent(id, () => StreamController<List<OrderStage>>.broadcast());
 
   StreamController<OrderStatus> _statusCtrl(String id) =>
       _status.putIfAbsent(id, () => StreamController<OrderStatus>.broadcast());
 
-  StreamController<List<OrderTaker>> _takerCtrl(String id) =>
-      _takers.putIfAbsent(id, () => StreamController<List<OrderTaker>>.broadcast());
+  StreamController<List<OrderTaker>> _takerCtrl(String id) => _takers
+      .putIfAbsent(id, () => StreamController<List<OrderTaker>>.broadcast());
 
-  StreamController<OrderResponse?> _responseCtrl(String id) =>
-      _responses.putIfAbsent(id, () => StreamController<OrderResponse?>.broadcast());
+  StreamController<OrderResponse?> _responseCtrl(String id) => _responses
+      .putIfAbsent(id, () => StreamController<OrderResponse?>.broadcast());
 
-  StreamController<List<ChatMessage>> _chatCtrl(String id) =>
-      _chat.putIfAbsent(id, () => StreamController<List<ChatMessage>>.broadcast());
+  StreamController<List<ChatMessage>> _chatCtrl(String id) => _chat.putIfAbsent(
+      id, () => StreamController<List<ChatMessage>>.broadcast());
 
   void _emitStages(String id) {
     final c = _stages[id];
@@ -459,7 +474,9 @@ class MockOrdersRepository implements OrdersRepository {
 
   void _emitStatus(String id) {
     final c = _status[id];
-    if (c != null && !c.isClosed && _orders[id] != null) c.add(_orders[id]!.status);
+    if (c != null && !c.isClosed && _orders[id] != null) {
+      c.add(_orders[id]!.status);
+    }
   }
 
   // ───────────────────────────────────────────────────────────
@@ -510,9 +527,15 @@ class MockOrdersRepository implements OrdersRepository {
       ));
 
   @override
-  Future<PorterProfile> getPorterProfile({required String userId}) => _guard(() async {
+  Future<PorterProfile> getPorterProfile({required String userId}) =>
+      _guard(() async {
         if (MockControls.mode == MockMode.empty) {
-          return PorterProfile(userId: userId, name: 'Артём', rating: 0, completedCount: 0, failCount: 0);
+          return PorterProfile(
+              userId: userId,
+              name: 'Артём',
+              rating: 0,
+              completedCount: 0,
+              failCount: 0);
         }
         return const PorterProfile(
           userId: _me,
@@ -527,14 +550,18 @@ class MockOrdersRepository implements OrdersRepository {
       });
 
   @override
-  Future<String?> getReferralCode({required String userId}) => _guard(() async => 'ARTEM7');
+  Future<String?> getReferralCode({required String userId}) =>
+      _guard(() async => 'ARTEM7');
 
   // ───────────────────────────────────────────────────────────
   // 2. ЛЕНТА И ОТКЛИК
   // ───────────────────────────────────────────────────────────
 
   @override
-  Stream<FeedPage> watchFeed({FeedFilter filter = FeedFilter.all, int limit = 30, String? cursor}) async* {
+  Stream<FeedPage> watchFeed(
+      {FeedFilter filter = FeedFilter.all,
+      int limit = 30,
+      String? cursor}) async* {
     // Первый кадр — текущее состояние (иначе broadcast-событие уйдёт в никуда).
     await _streamGate();
     yield _page(filter, limit);
@@ -543,10 +570,12 @@ class MockOrdersRepository implements OrdersRepository {
   }
 
   @override
-  Future<Order> getOrder({required String orderId}) => _guard(() async => _require(orderId));
+  Future<Order> getOrder({required String orderId}) =>
+      _guard(() async => _require(orderId));
 
   @override
-  Future<OrderResponse> respondToOrder({required String orderId, required int etaMinutes}) =>
+  Future<OrderResponse> respondToOrder(
+          {required String orderId, required int etaMinutes}) =>
       _guard(() async {
         final order = _require(orderId);
 
@@ -554,7 +583,8 @@ class MockOrdersRepository implements OrdersRepository {
           throw Failures.orderAlreadyTaken();
         }
         if (etaMinutes < 1 || etaMinutes > 240) {
-          throw Failures.validation('etaMinutes', 'Укажите реальное время в пути, от 1 до 240 минут.');
+          throw Failures.validation('etaMinutes',
+              'Укажите реальное время в пути, от 1 до 240 минут.');
         }
         if (MockControls.simulateRaceCondition) {
           // Гонка: пока грузчик вводил ETA, заказ одобрили другому.
@@ -564,7 +594,8 @@ class MockOrdersRepository implements OrdersRepository {
             _myResponses[orderId]!.status == ResponseStatus.pending) {
           throw const AppFailure(
             code: FailureCode.responseAlreadyExists,
-            message: 'Вы уже откликнулись на этот заказ. Ждите решения диспетчера.',
+            message:
+                'Вы уже откликнулись на этот заказ. Ждите решения диспетчера.',
           );
         }
 
@@ -590,7 +621,8 @@ class MockOrdersRepository implements OrdersRepository {
             orderId: orderId,
             porterId: _me,
             etaMinutes: cur.etaMinutes,
-            status: approved ? ResponseStatus.approved : ResponseStatus.declined,
+            status:
+                approved ? ResponseStatus.approved : ResponseStatus.declined,
             createdAt: cur.createdAt,
             decidedAt: _now(),
             decidedBy: 'dispatcher-90182825',
@@ -706,12 +738,14 @@ class MockOrdersRepository implements OrdersRepository {
             ratingDelta: -BizRules.morningLatePenalty,
             late: true,
             orderReturnedToFeed: true,
-            message: 'Дедлайн пропущен: −5 к рейтингу, заказ возвращён в ленту.',
+            message:
+                'Дедлайн пропущен: −5 к рейтингу, заказ возвращён в ленту.',
           );
         }
 
         // 🔒 Ориентир («Номер подъ-да») открывается старшему ТОЛЬКО после `started`.
-        if (stage == OrderStageType.started && order.status == OrderStatus.approved) {
+        if (stage == OrderStageType.started &&
+            order.status == OrderStatus.approved) {
           _orders[orderId] = _copyStatus(order, OrderStatus.inProgress);
           _emitStatus(orderId);
         }
@@ -722,7 +756,9 @@ class MockOrdersRepository implements OrdersRepository {
           ratingDelta: 0,
           late: decision.late,
         );
-      }, errorEveryN: 0); // этапы не роняем случайно — иначе QA этапов невозможен
+      },
+          errorEveryN:
+              0); // этапы не роняем случайно — иначе QA этапов невозможен
 
   FailureCode _mapBlock(StageBlockReason? r) => switch (r) {
         StageBlockReason.leadOnly => FailureCode.leadOnly,
@@ -731,7 +767,8 @@ class MockOrdersRepository implements OrdersRepository {
         StageBlockReason.orderNotApproved => FailureCode.orderNotApproved,
         StageBlockReason.orderNotLive => FailureCode.orderClosed,
         StageBlockReason.notMorningOrder => FailureCode.notMorningOrder,
-        StageBlockReason.feedbackTimeoutExpired => FailureCode.feedbackWindowClosed,
+        StageBlockReason.feedbackTimeoutExpired =>
+          FailureCode.feedbackWindowClosed,
         _ => FailureCode.forbidden,
       };
 
@@ -751,7 +788,8 @@ class MockOrdersRepository implements OrdersRepository {
   }
 
   @override
-  Future<StageAvailability> getStageAvailability({required String orderId}) => _guard(() async {
+  Future<StageAvailability> getStageAvailability({required String orderId}) =>
+      _guard(() async {
         final order = _require(orderId);
         final done = (_orderStages[orderId] ?? const [])
             .where((st) => st.porterId == _me)
@@ -775,8 +813,10 @@ class MockOrdersRepository implements OrdersRepository {
           if (d.allowed) available.add(s);
         }
 
-        final next = OrderFlowMachine.nextExpected(done, morning: order.isMorning);
-        final penalty = next == null ? 0 : OrderFlowMachine.penaltyFor(next, order, now);
+        final next =
+            OrderFlowMachine.nextExpected(done, morning: order.isMorning);
+        final penalty =
+            next == null ? 0 : OrderFlowMachine.penaltyFor(next, order, now);
 
         // Причина блока — из домена (та же, что в live отдаёт RPC Матвея):
         // до одобрения диспетчером этапы заблокированы с человекочитаемым текстом.
@@ -813,10 +853,12 @@ class MockOrdersRepository implements OrdersRepository {
       });
 
   @override
-  Future<void> submitDelayReason({required String orderId, required String reason}) =>
+  Future<void> submitDelayReason(
+          {required String orderId, required String reason}) =>
       _guard(() async {
         if (reason.trim().length < 5) {
-          throw Failures.validation('reason', 'Опишите причину задержки подробнее.');
+          throw Failures.validation(
+              'reason', 'Опишите причину задержки подробнее.');
         }
         _appendChat(orderId, 'Диспетчеру отправлена причина задержки: $reason',
             role: UserRole.porter);
@@ -868,11 +910,11 @@ class MockOrdersRepository implements OrdersRepository {
         }
 
         // 🔴 Матвей 12.09: minutesWorked = finished − started (НЕ от arrived и не от timeStart).
-      final startedAt = _stageAt(orderId, OrderStageType.started);
-      if (startedAt == null) {
-        throw Failures.wrongStageOrder();
-      }
-      final minutes = now.difference(startedAt).inMinutes;
+        final startedAt = _stageAt(orderId, OrderStageType.started);
+        if (startedAt == null) {
+          throw Failures.wrongStageOrder();
+        }
+        final minutes = now.difference(startedAt).inMinutes;
         final hours = BizRules.hoursFromMinutes(minutes);
         final total = BizRules.totalHours(minutes, order.peopleCount);
         final takers = _orderTakers[orderId] ?? const [];
@@ -910,7 +952,9 @@ class MockOrdersRepository implements OrdersRepository {
           minutesWorked: minutes,
           hours: hours,
           totalHours: total,
-          ratingDelta: isLead ? BizRules.ratingOnCompleteLead : BizRules.ratingOnComplete,
+          ratingDelta: isLead
+              ? BizRules.ratingOnCompleteLead
+              : BizRules.ratingOnComplete,
           finishedAt: now,
           moneyDelta: null, // 🔴 Матвей 12.09: денег в MVP нет, всегда null.
         );
@@ -928,7 +972,8 @@ class MockOrdersRepository implements OrdersRepository {
   // ───────────────────────────────────────────────────────────
 
   @override
-  Future<void> submitClientReview({required String orderId, required int rating, String? text}) =>
+  Future<void> submitClientReview(
+          {required String orderId, required int rating, String? text}) =>
       _guard(() async {
         if (rating < 1 || rating > 5) {
           throw Failures.validation('rating', 'Оценка — от 1 до 5.');
@@ -943,7 +988,8 @@ class MockOrdersRepository implements OrdersRepository {
       });
 
   @override
-  Future<List<Review>> getPorterReviews({required String porterId, int limit = 20}) =>
+  Future<List<Review>> getPorterReviews(
+          {required String porterId, int limit = 20}) =>
       _guard(() async {
         if (MockControls.mode == MockMode.empty) return const [];
         final base = _now();
@@ -997,7 +1043,8 @@ class MockOrdersRepository implements OrdersRepository {
   }
 
   @override
-  Stream<List<ChatMessage>> watchOrderChat({required String orderId, int limit = 50}) async* {
+  Stream<List<ChatMessage>> watchOrderChat(
+      {required String orderId, int limit = 50}) async* {
     await _streamGate();
     yield List.of(_chats[orderId] ?? const []);
     yield* _chatCtrl(orderId).stream;
@@ -1013,8 +1060,8 @@ class MockOrdersRepository implements OrdersRepository {
         if (text.trim().isEmpty && attachmentUrl == null) {
           throw Failures.validation('text', 'Пустое сообщение.');
         }
-        _appendChat(orderId, text.trim(), role: UserRole.porter,
-            attachmentUrl: attachmentUrl);
+        _appendChat(orderId, text.trim(),
+            role: UserRole.porter, attachmentUrl: attachmentUrl);
       }, errorEveryN: 0);
 
   // ───────────────────────────────────────────────────────────
@@ -1024,10 +1071,12 @@ class MockOrdersRepository implements OrdersRepository {
   @override
   Future<Order> createOrder(CreateOrderRequest req) => _guard(() async {
         if (req.peopleCount < 1 || req.peopleCount > 20) {
-          throw Failures.validation('peopleCount', 'Количество грузчиков — от 1 до 20.');
+          throw Failures.validation(
+              'peopleCount', 'Количество грузчиков — от 1 до 20.');
         }
         if (req.plannedDurationMin < 30) {
-          throw Failures.validation('plannedDurationMin', 'Минимальная длительность — 30 минут.');
+          throw Failures.validation(
+              'plannedDurationMin', 'Минимальная длительность — 30 минут.');
         }
         if (req.timeStart.isBefore(_now())) {
           throw Failures.validation('timeStart', 'Время начала уже прошло.');
@@ -1062,19 +1111,21 @@ class MockOrdersRepository implements OrdersRepository {
       });
 
   @override
-  Future<List<AddressSuggestion>> searchAddress({required String query}) => _guard(() async {
+  Future<List<AddressSuggestion>> searchAddress({required String query}) =>
+      _guard(() async {
         if (query.trim().length < 3) return const [];
         if (MockControls.mode == MockMode.empty) return const [];
-        const streets = ['Ленина', 'Кирова', 'Советская', 'Гоголя', 'Станционная', 'Красный проспект'];
-        return streets
-            .where((s) => s.toLowerCase().contains(query.trim().toLowerCase()) || query.trim().length > 2)
-            .take(6)
-            .map((s) => AddressSuggestion(
-                  title: 'ул. $s',
-                  fullAddress: 'г. Новосибирск, ул. $s',
-                  coords: GeoPoint(lat: 55.02 + _rnd.nextDouble() * 0.08, lng: 82.90 + _rnd.nextDouble() * 0.08),
-                ))
-            .toList();
+        return [
+          for (final item in localAddressSuggestions(query, limit: 6))
+            AddressSuggestion(
+              title: item.title,
+              fullAddress: item.fullAddress,
+              coords: GeoPoint(
+                lat: 55.02 + _rnd.nextDouble() * 0.08,
+                lng: 82.90 + _rnd.nextDouble() * 0.08,
+              ),
+            ),
+        ];
       });
 
   @override
@@ -1096,15 +1147,18 @@ class MockOrdersRepository implements OrdersRepository {
           price: t.total,
           currency: 'RUB',
           hours: (t.plannedHours * peopleCount).toDouble(),
-          breakdown: t.lines.map((l) => QuoteLine(label: l.$1, amount: l.$2)).toList(),
+          breakdown:
+              t.lines.map((l) => QuoteLine(label: l.$1, amount: l.$2)).toList(),
         );
       });
 
   @override
-  Future<void> cancelOrder({required String orderId, String? reason}) => _guard(() async {
+  Future<void> cancelOrder({required String orderId, String? reason}) =>
+      _guard(() async {
         final o = _require(orderId);
         if (o.status.isTerminal) throw Failures.orderClosed();
         _orders[orderId] = _copyStatus(o, OrderStatus.cancelled);
+        _orderTakers.remove(orderId);
         _emitStatus(orderId);
         _emitFeed();
       });
@@ -1138,9 +1192,12 @@ class MockOrdersRepository implements OrdersRepository {
   }
 
   @override
-  Future<List<OrderResponse>> getPendingResponses({required String orderId}) => _guard(() async {
+  Future<List<OrderResponse>> getPendingResponses({required String orderId}) =>
+      _guard(() async {
         final r = _myResponses[orderId];
-        if (r == null || r.status != ResponseStatus.pending) return const <OrderResponse>[];
+        if (r == null || r.status != ResponseStatus.pending) {
+          return const <OrderResponse>[];
+        }
         return [
           OrderResponse(
             id: r.id,
@@ -1166,6 +1223,10 @@ class MockOrdersRepository implements OrdersRepository {
                 OrderStatus.approved,
                 OrderStatus.inProgress,
               ].contains(o.status))
+          .where((o) =>
+              (_orderTakers[o.id] ?? const <OrderTaker>[]).isNotEmpty ||
+              ((_myResponses[o.id]?.status ?? ResponseStatus.expired) ==
+                  ResponseStatus.pending))
           .toList()
         ..sort((a, b) => b.createdAt!.compareTo(a.createdAt!));
       return MockControls.mode == MockMode.empty ? const <Order>[] : list;
@@ -1177,7 +1238,8 @@ class MockOrdersRepository implements OrdersRepository {
   }
 
   @override
-  Future<void> approveResponse({required String responseId}) => _guard(() async {
+  Future<void> approveResponse({required String responseId}) =>
+      _guard(() async {
         for (final e in _myResponses.entries) {
           if (e.value.id != responseId) continue;
           final cur = e.value;
@@ -1201,7 +1263,8 @@ class MockOrdersRepository implements OrdersRepository {
             if (!takers.any((t) => t.porter.id == _me)) {
               takers.add(OrderTaker(
                 orderId: e.key,
-                porter: const PorterBrief(id: _me, name: 'Артём', rating: 212, completedCount: 131),
+                porter: const PorterBrief(
+                    id: _me, name: 'Артём', rating: 212, completedCount: 131),
                 isLead: takers.isEmpty,
                 etaMinutes: cur.etaMinutes,
               ));
@@ -1216,7 +1279,8 @@ class MockOrdersRepository implements OrdersRepository {
       }, errorEveryN: 0);
 
   @override
-  Future<void> declineResponse({required String responseId}) => _guard(() async {
+  Future<void> declineResponse({required String responseId}) =>
+      _guard(() async {
         for (final e in _myResponses.entries) {
           if (e.value.id != responseId) continue;
           final cur = e.value;
@@ -1237,7 +1301,9 @@ class MockOrdersRepository implements OrdersRepository {
       }, errorEveryN: 0);
 
   @override
-  Future<void> assignLead({required String orderId, required String porterId}) => _guard(() async {
+  Future<void> assignLead(
+          {required String orderId, required String porterId}) =>
+      _guard(() async {
         final takers = _orderTakers.putIfAbsent(orderId, () => []);
         final updated = takers
             .map((t) => OrderTaker(
@@ -1253,7 +1319,8 @@ class MockOrdersRepository implements OrdersRepository {
       }, errorEveryN: 0);
 
   @override
-  Future<void> forceCloseOrder({required String orderId, required String comment}) =>
+  Future<void> forceCloseOrder(
+          {required String orderId, required String comment}) =>
       _guard(() async {
         final o = _require(orderId);
         final closed = Order(
@@ -1364,8 +1431,8 @@ class MockOrdersRepository implements OrdersRepository {
       }, errorEveryN: 0);
 
   @override
-  Future<String> ensureReferralCode() => _guard(() async => 'ARTEM26',
-      errorEveryN: 0);
+  Future<String> ensureReferralCode() =>
+      _guard(() async => 'ARTEM26', errorEveryN: 0);
 
   @override
   Future<String> uploadOrderPhoto({
@@ -1375,6 +1442,44 @@ class MockOrdersRepository implements OrdersRepository {
   }) async {
     return 'mock://orders/$orderId/$fileName';
   }
+
+  @override
+  Future<void> deleteMyAccount() => _guard(() async {}, errorEveryN: 0);
+
+  @override
+  Future<Map<String, String>> appSettings() => _guard(
+        () async => const {'support_contact': 'support@avatar-team.ru'},
+        errorEveryN: 0,
+      );
+
+  @override
+  Future<void> makeAdmin({required String phone}) =>
+      _guard(() async {}, errorEveryN: 0);
+
+  @override
+  Future<void> processOrderDeadlines() => _guard(() async {}, errorEveryN: 0);
+
+  @override
+  Future<List<AuditEntry>> recentAuditLog({int limit = 50}) => _guard(
+        () async => [
+          AuditEntry(
+            id: '1',
+            action: 'order_created',
+            entity: 'order',
+            entityId: 'ord-1001',
+            createdAt: _now().subtract(const Duration(minutes: 12)),
+            payload: const {'status': 'created'},
+          ),
+          AuditEntry(
+            id: '2',
+            action: 'lead_auto_assigned',
+            entity: 'order',
+            entityId: 'ord-1002',
+            createdAt: _now().subtract(const Duration(minutes: 4)),
+          ),
+        ],
+        errorEveryN: 0,
+      );
 
   Future<void> dispose() async {
     await _feedCtrl.close();

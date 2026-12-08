@@ -41,7 +41,8 @@ class SupabaseOrdersRepository implements OrdersRepository {
       rethrow;
     } on FunctionException catch (e) {
       // edge-функции отвечают {ok:false,error:'...'} с 4xx/5xx
-      final msg = (e.details is Map ? (e.details as Map)['error'] : e.details)?.toString();
+      final msg = (e.details is Map ? (e.details as Map)['error'] : e.details)
+          ?.toString();
       throw Failures.server(msg ?? e.reasonPhrase);
     } catch (e) {
       final f = _err.map(e);
@@ -62,7 +63,8 @@ class SupabaseOrdersRepository implements OrdersRepository {
     }
   }
 
-  Future<Map<String, dynamic>> _invokeJson(String fn, Map<String, dynamic> body) =>
+  Future<Map<String, dynamic>> _invokeJson(
+          String fn, Map<String, dynamic> body) =>
       _guard(() async {
         final res = await _client.functions.invoke(fn, body: body);
         final data = res.data;
@@ -76,7 +78,8 @@ class SupabaseOrdersRepository implements OrdersRepository {
         return <String, dynamic>{};
       });
 
-  Future<Map<String, dynamic>> _rpcJson(String fn, [Map<String, dynamic>? params]) =>
+  Future<Map<String, dynamic>> _rpcJson(String fn,
+          [Map<String, dynamic>? params]) =>
       _guard(() async {
         final raw = await _client.rpc(fn, params: params ?? const {});
         final m = raw is Map
@@ -93,9 +96,11 @@ class SupabaseOrdersRepository implements OrdersRepository {
   /// Кэш имён профилей (бригада/чат/отзывы), чтобы не дёргать БД на каждый кадр.
   final Map<String, Map<String, dynamic>> _profileCache = {};
 
-  Future<Map<String, Map<String, dynamic>>> _profilesById(Iterable<String> ids) =>
+  Future<Map<String, Map<String, dynamic>>> _profilesById(
+          Iterable<String> ids) =>
       _guard(() async {
-        final missing = ids.where((id) => !_profileCache.containsKey(id)).toSet();
+        final missing =
+            ids.where((id) => !_profileCache.containsKey(id)).toSet();
         if (missing.isNotEmpty) {
           final rows = await _client
               .from('profiles')
@@ -149,7 +154,8 @@ class SupabaseOrdersRepository implements OrdersRepository {
           tokenHash: tokenHash,
         );
         final userId = _client.auth.currentUser?.id ?? data['userId'] as String;
-        final row = await _client.from('profiles').select().eq('id', userId).single();
+        final row =
+            await _client.from('profiles').select().eq('id', userId).single();
         final profileRow = row;
         final roles = rolesFromProfileRow(profileRow);
         return AuthResult(
@@ -176,14 +182,15 @@ class SupabaseOrdersRepository implements OrdersRepository {
       });
 
   @override
-  Future<PorterProfile> getPorterProfile({required String userId}) => _guard(() async {
-        final row = await _client.from('profiles').select().eq('id', userId).single();
+  Future<PorterProfile> getPorterProfile({required String userId}) =>
+      _guard(() async {
+        final row =
+            await _client.from('profiles').select().eq('id', userId).single();
         final count = await _client
             .from('profiles')
             .count(CountOption.exact)
             .eq('invited_by', userId);
-        return porterProfileFromRow(row,
-            referralsCount: count);
+        return porterProfileFromRow(row, referralsCount: count);
       });
 
   @override
@@ -202,7 +209,9 @@ class SupabaseOrdersRepository implements OrdersRepository {
 
   @override
   Stream<FeedPage> watchFeed(
-          {FeedFilter filter = FeedFilter.all, int limit = 30, String? cursor}) =>
+          {FeedFilter filter = FeedFilter.all,
+          int limit = 30,
+          String? cursor}) =>
       _guardStream(() {
         // Триггеры обновления: сами заказы (realtime), мои отклики
         // (чип статуса на карточке без pull-to-refresh) и бригада для «Моих».
@@ -223,16 +232,13 @@ class SupabaseOrdersRepository implements OrdersRepository {
         pipe(
           _client
               .from('order_responses')
-              .stream(primaryKey: ['id'])
-              .eq('porter_id', _myId),
+              .stream(primaryKey: ['id']).eq('porter_id', _myId),
           1,
         );
         if (filter.onlyMine) {
           pipe(
-            _client
-                .from('order_takers')
-                .stream(primaryKey: ['order_id', 'porter_id'])
-                .eq('porter_id', _myId),
+            _client.from('order_takers').stream(
+                primaryKey: ['order_id', 'porter_id']).eq('porter_id', _myId),
             2,
           );
         }
@@ -288,7 +294,8 @@ class SupabaseOrdersRepository implements OrdersRepository {
     );
   }
 
-  Future<Map<String, ResponseStatus>> _myResponsesFor(List<String> orderIds) async {
+  Future<Map<String, ResponseStatus>> _myResponsesFor(
+      List<String> orderIds) async {
     if (orderIds.isEmpty || _myId.isEmpty) return const {};
     final rows = await _client
         .from('order_responses')
@@ -298,12 +305,12 @@ class SupabaseOrdersRepository implements OrdersRepository {
     final now = DateTime.now();
     return {
       for (final r in rows)
-        r['order_id'] as String:
-            responseFromRow(r, now: now).status,
+        r['order_id'] as String: responseFromRow(r, now: now).status,
     };
   }
 
-  Future<FeedEmptyReason> _feedEmptyReason(bool pageEmpty, bool filtered) async {
+  Future<FeedEmptyReason> _feedEmptyReason(
+      bool pageEmpty, bool filtered) async {
     if (!pageEmpty) return FeedEmptyReason.noOrders; // не используется
     final open = await _client
         .from('orders')
@@ -320,7 +327,8 @@ class SupabaseOrdersRepository implements OrdersRepository {
 
   @override
   Future<Order> getOrder({required String orderId}) => _guard(() async {
-        final row = await _client.from('orders').select().eq('id', orderId).single();
+        final row =
+            await _client.from('orders').select().eq('id', orderId).single();
         final my = await _myResponsesFor([orderId]);
         return orderFromRow(row,
             myResponseStatus: my[orderId],
@@ -357,8 +365,7 @@ class SupabaseOrdersRepository implements OrdersRepository {
           .eq('porter_id', _myId)
           .map((rows) => rows.isEmpty
               ? null
-              : responseFromRow(rows.last,
-                  now: DateTime.now())));
+              : responseFromRow(rows.last, now: DateTime.now())));
 
   // ═══════════════════════════════════════════════════════════
   // 3. ЭТАПЫ
@@ -372,13 +379,13 @@ class SupabaseOrdersRepository implements OrdersRepository {
           .eq('order_id', orderId)
           .order('created_at', ascending: true)
           .asyncMap((rows) async {
-        final names = await _profilesById(
-            rows.map((r) => r['porter_id'] as String).toList());
-        return rows
-            .map((r) => stageFromRow(r,
-                porterName: names[r['porter_id']]?['full_name'] as String?))
-            .toList();
-      }));
+            final names = await _profilesById(
+                rows.map((r) => r['porter_id'] as String).toList());
+            return rows
+                .map((r) => stageFromRow(r,
+                    porterName: names[r['porter_id']]?['full_name'] as String?))
+                .toList();
+          }));
 
   @override
   Future<StageResult> setStage({
@@ -400,13 +407,16 @@ class SupabaseOrdersRepository implements OrdersRepository {
   @override
   Future<StageAvailability> getStageAvailability({required String orderId}) =>
       _guard(() async {
-        final j = await _rpcJson('get_stage_availability', {'p_order_id': orderId});
+        final j =
+            await _rpcJson('get_stage_availability', {'p_order_id': orderId});
         return availabilityFromJson(j);
       });
 
   @override
-  Future<void> submitDelayReason({required String orderId, required String reason}) =>
-      _rpcVoid('submit_delay_reason', {'p_order_id': orderId, 'p_reason': reason});
+  Future<void> submitDelayReason(
+          {required String orderId, required String reason}) =>
+      _rpcVoid(
+          'submit_delay_reason', {'p_order_id': orderId, 'p_reason': reason});
 
   // ═══════════════════════════════════════════════════════════
   // 4. БРИГАДА И СТАРШИЙ
@@ -420,12 +430,12 @@ class SupabaseOrdersRepository implements OrdersRepository {
             .eq('order_id', orderId)
             .eq('is_lead', true)
             .asyncMap((rows) async {
-          if (rows.isEmpty) return null;
-          final r = rows.first;
-          final prof = await _profilesById([r['porter_id'] as String]);
-          final p = prof[r['porter_id']];
-          return p == null ? null : briefFromProfileRow(p, isLead: true);
-        }),
+              if (rows.isEmpty) return null;
+              final r = rows.first;
+              final prof = await _profilesById([r['porter_id'] as String]);
+              final p = prof[r['porter_id']];
+              return p == null ? null : briefFromProfileRow(p, isLead: true);
+            }),
       );
 
   @override
@@ -436,18 +446,19 @@ class SupabaseOrdersRepository implements OrdersRepository {
             .stream(primaryKey: ['order_id', 'porter_id'])
             .eq('order_id', orderId)
             .asyncMap((rows) async {
-          final profs = await _profilesById(
-              rows.map((r) => r['porter_id'] as String).toList());
-          return rows.map((r) {
-            final p = profs[r['porter_id']];
-            return takerFromRow(
-              r,
-              porter: p == null
-                  ? PorterBrief(id: r['porter_id'] as String, name: 'Грузчик')
-                  : briefFromProfileRow(p),
-            );
-          }).toList();
-        }),
+              final profs = await _profilesById(
+                  rows.map((r) => r['porter_id'] as String).toList());
+              return rows.map((r) {
+                final p = profs[r['porter_id']];
+                return takerFromRow(
+                  r,
+                  porter: p == null
+                      ? PorterBrief(
+                          id: r['porter_id'] as String, name: 'Грузчик')
+                      : briefFromProfileRow(p),
+                );
+              }).toList();
+            }),
       );
 
   // ═══════════════════════════════════════════════════════════
@@ -470,13 +481,14 @@ class SupabaseOrdersRepository implements OrdersRepository {
       });
 
   @override
-  Stream<OrderStatus> watchOrderStatus({required String orderId}) => _guardStream(
+  Stream<OrderStatus> watchOrderStatus({required String orderId}) =>
+      _guardStream(
         () => _client
             .from('orders')
             .stream(primaryKey: ['id'])
             .eq('id', orderId)
-            .map((rows) =>
-                OrderStatus.fromWire(rows.first['status'] as String? ?? 'created')),
+            .map((rows) => OrderStatus.fromWire(
+                rows.first['status'] as String? ?? 'created')),
       );
 
   // ═══════════════════════════════════════════════════════════
@@ -495,7 +507,8 @@ class SupabaseOrdersRepository implements OrdersRepository {
       });
 
   @override
-  Future<List<Review>> getPorterReviews({required String porterId, int limit = 20}) =>
+  Future<List<Review>> getPorterReviews(
+          {required String porterId, int limit = 20}) =>
       _guard(() async {
         final rows = await _client
             .from('reviews')
@@ -503,9 +516,7 @@ class SupabaseOrdersRepository implements OrdersRepository {
             .eq('target_id', porterId)
             .order('created_at', ascending: false)
             .limit(limit);
-        return rows
-            .map((r) => reviewFromRow(r))
-            .toList();
+        return rows.map((r) => reviewFromRow(r)).toList();
       });
 
   @override
@@ -525,7 +536,8 @@ class SupabaseOrdersRepository implements OrdersRepository {
   // ═══════════════════════════════════════════════════════════
 
   @override
-  Stream<List<ChatMessage>> watchOrderChat({required String orderId, int limit = 50}) =>
+  Stream<List<ChatMessage>> watchOrderChat(
+          {required String orderId, int limit = 50}) =>
       _guardStream(
         () => _client
             .from('messages')
@@ -533,21 +545,22 @@ class SupabaseOrdersRepository implements OrdersRepository {
             .eq('order_id', orderId)
             .order('created_at', ascending: true)
             .asyncMap((rows) async {
-          final profs = await _profilesById(
-              rows.map((r) => r['author_id'] as String).toList());
-          return rows
-              .take(limit)
-              .map((r) => messageFromRow(
-                    r,
-                    myId: _myId,
-                    authorName: profs[r['author_id']]?['full_name'] as String?,
-                    authorRole: profs[r['author_id']] == null
-                        ? null
-                        : rolesFromProfileRow(profs[r['author_id']]!)
-                            .firstOrNullRole,
-                  ))
-              .toList();
-        }),
+              final profs = await _profilesById(
+                  rows.map((r) => r['author_id'] as String).toList());
+              return rows
+                  .take(limit)
+                  .map((r) => messageFromRow(
+                        r,
+                        myId: _myId,
+                        authorName:
+                            profs[r['author_id']]?['full_name'] as String?,
+                        authorRole: profs[r['author_id']] == null
+                            ? null
+                            : rolesFromProfileRow(profs[r['author_id']]!)
+                                .firstOrNullRole,
+                      ))
+                  .toList();
+            }),
       );
 
   @override
@@ -616,8 +629,8 @@ class SupabaseOrdersRepository implements OrdersRepository {
             .eq('client_id', _myId)
             .order('created_at', ascending: false)
             .map((rows) => rows
-                .map((r) => orderFromRow(r,
-                    now: DateTime.now(), clientIsMe: true))
+                .map((r) =>
+                    orderFromRow(r, now: DateTime.now(), clientIsMe: true))
                 .toList()),
       );
 
@@ -629,23 +642,28 @@ class SupabaseOrdersRepository implements OrdersRepository {
             .eq('porter_id', _myId);
         final ids = takers.map((t) => t['order_id'] as String).toList();
         if (ids.isEmpty) return const <Order>[];
-        final rows =
-            await _client.from('orders').select().inFilter('id', ids);
+        final rows = await _client.from('orders').select().inFilter('id', ids);
         final now = DateTime.now();
         return rows
-            .map((r) => orderFromRow(r,
-                now: now, clientIsMe: r['client_id'] == _myId))
+            .map((r) =>
+                orderFromRow(r, now: now, clientIsMe: r['client_id'] == _myId))
             .toList();
       });
 
   @override
   Future<void> cancelOrder({required String orderId, String? reason}) =>
       _guard(() async {
-        await _client.from('orders').update({
-          'status': 'cancelled',
-          'cancelled_at': DateTime.now().toUtc().toIso8601String(),
-          if (reason != null) 'comment': reason,
-        }).eq('id', orderId).eq('client_id', _myId);
+        await _client
+            .from('orders')
+            .update({
+              'status': 'cancelled',
+              'cancelled_at': DateTime.now().toUtc().toIso8601String(),
+              if (reason != null) 'comment': reason,
+            })
+            .eq('id', orderId)
+            .eq('client_id', _myId);
+        // Отмена закрывает бригаду: старший/бригада больше не ссылаются на заказ.
+        await _client.from('order_takers').delete().eq('order_id', orderId);
       });
 
   // ═══════════════════════════════════════════════════════════
@@ -662,20 +680,18 @@ class SupabaseOrdersRepository implements OrdersRepository {
             }
           },
         );
-        subs.add(_client
-            .from('orders')
-            .stream(primaryKey: ['id'])
-            .listen((_) => ctrl.add(0), onError: ctrl.addError));
+        subs.add(_client.from('orders').stream(primaryKey: ['id']).listen(
+            (_) => ctrl.add(0),
+            onError: ctrl.addError));
         return ctrl.stream.asyncMap((_) => _guard(() async {
-              final rows = await _client
-                  .from('orders')
-                  .select()
-                  .inFilter('status', const ['created', 'accepted', 'in_progress'])
-                  .order('created_at', ascending: false);
+              final rows = await _client.from('orders').select().inFilter(
+                  'status', const [
+                'created',
+                'accepted',
+                'in_progress'
+              ]).order('created_at', ascending: false);
               final now = DateTime.now();
-              return rows
-                  .map((r) => orderFromRow(r, now: now))
-                  .toList();
+              return rows.map((r) => orderFromRow(r, now: now)).toList();
             }));
       });
 
@@ -709,19 +725,23 @@ class SupabaseOrdersRepository implements OrdersRepository {
       _rpcVoid('decline_response', {'p_response_id': responseId});
 
   @override
-  Future<void> assignLead({required String orderId, required String porterId}) =>
+  Future<void> assignLead(
+          {required String orderId, required String porterId}) =>
       _rpcVoid('assign_lead', {'p_order_id': orderId, 'p_porter_id': porterId});
 
   @override
-  Future<void> forceCloseOrder({required String orderId, required String comment}) =>
-      _rpcVoid('force_close_order', {'p_order_id': orderId, 'p_comment': comment});
+  Future<void> forceCloseOrder(
+          {required String orderId, required String comment}) =>
+      _rpcVoid(
+          'force_close_order', {'p_order_id': orderId, 'p_comment': comment});
 
   @override
   Future<void> findReplacement({required String orderId}) =>
       _rpcVoid('find_replacement', {'p_order_id': orderId});
 
   @override
-  Stream<List<PorterLocation>> watchPorterLocations({required String orderId}) =>
+  Stream<List<PorterLocation>> watchPorterLocations(
+          {required String orderId}) =>
       _guardStream(
         () => _client
             .from('order_locations')
@@ -729,13 +749,14 @@ class SupabaseOrdersRepository implements OrdersRepository {
             .eq('order_id', orderId)
             .order('created_at', ascending: false)
             .asyncMap((rows) async {
-          final profs = await _profilesById(
-              rows.map((r) => r['porter_id'] as String).toList());
-          return rows
-              .map((r) => locationFromRow(r,
-                  porterName: profs[r['porter_id']]?['full_name'] as String?))
-              .toList();
-        }),
+              final profs = await _profilesById(
+                  rows.map((r) => r['porter_id'] as String).toList());
+              return rows
+                  .map((r) => locationFromRow(r,
+                      porterName:
+                          profs[r['porter_id']]?['full_name'] as String?))
+                  .toList();
+            }),
       );
 
   // ═══════════════════════════════════════════════════════════
@@ -791,7 +812,8 @@ class SupabaseOrdersRepository implements OrdersRepository {
     required String fileName,
   }) =>
       _guard(() async {
-        final path = '$orderId/${DateTime.now().millisecondsSinceEpoch}_$fileName';
+        final path =
+            '$orderId/${DateTime.now().millisecondsSinceEpoch}_$fileName';
         await _client.storage.from('orders').uploadBinary(
               path,
               bytes,
@@ -801,6 +823,64 @@ class SupabaseOrdersRepository implements OrdersRepository {
               ),
             );
         return _client.storage.from('orders').getPublicUrl(path);
+      });
+
+  // ═══════════════════════════════════════════════════════════
+  // 12. АККАУНТ, НАСТРОЙКИ, АДМИНКА
+  // ═══════════════════════════════════════════════════════════
+
+  @override
+  Future<void> deleteMyAccount() => _guard(() async {
+        await _client.rpc('delete_my_account');
+        _profileCache.clear();
+        // RPC удаляет auth.users; сессия уже невалидна, но пробуем закрыть
+        // её локально, чтобы AuthGate гарантированно вернул экран входа.
+        try {
+          await _client.auth.signOut();
+        } catch (_) {
+          // пользователь уже удалён — это ожидаемо
+        }
+      });
+
+  @override
+  Future<Map<String, String>> appSettings() => _guard(() async {
+        final rows = await _client.from('app_settings').select('key,value');
+        return {
+          for (final r in rows)
+            r['key'].toString(): r['value']?.toString() ?? '',
+        };
+      });
+
+  @override
+  Future<void> makeAdmin({required String phone}) =>
+      _rpcVoid('make_admin', {'p_phone': phone});
+
+  @override
+  Future<void> processOrderDeadlines() =>
+      _rpcVoid('admin_process_order_deadlines');
+
+  @override
+  Future<List<AuditEntry>> recentAuditLog({int limit = 50}) => _guard(() async {
+        final rows = await _client
+            .from('audit_log')
+            .select()
+            .order('created_at', ascending: false)
+            .limit(limit);
+        return [
+          for (final r in rows)
+            AuditEntry(
+              id: r['id'].toString(),
+              userId: r['user_id'] as String?,
+              action: r['action']?.toString() ?? '',
+              entity: r['entity']?.toString() ?? '',
+              entityId: r['entity_id'] as String?,
+              createdAt: DateTime.tryParse(r['created_at']?.toString() ?? ''),
+              payload: r['payload'] is Map
+                  ? (r['payload'] as Map)
+                      .map((k, v) => MapEntry(k.toString(), v))
+                  : const {},
+            ),
+        ];
       });
 }
 

@@ -12,7 +12,8 @@
     "gen-types": "supabase gen types typescript --local > types/database.ts",
     "deploy:functions": "supabase functions deploy",
     "push:staging": "supabase db push --linked",
-    "diff": "supabase db diff"
+    "diff": "supabase db diff",
+    "parse:kaliningrad": "node avatar-backend/scripts/parse-kaliningrad.js"
   },
   "devDependencies": {
     "@types/node": "^26.5.1",

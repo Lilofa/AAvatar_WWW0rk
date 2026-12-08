@@ -18,6 +18,7 @@ import '../../../data/orders_repository.dart';
 import '../../../data/supabase/mappers.dart';
 import '../../create_order/presentation/create_order_screen.dart';
 import '../../order_active/presentation/order_active_screen.dart';
+import 'cancel_order_sheet.dart';
 import '../../order_flow/domain/enums.dart';
 import '../../order_flow/domain/models.dart';
 import '../../order_review/presentation/order_review_screen.dart';
@@ -199,7 +200,7 @@ class _ClientCabinetScreenState extends State<ClientCabinetScreen> {
                     const SizedBox(height: 2),
                     Text(maskPhone(p.phone),
                         style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.78))),
+                            color: Colors.white.withValues(alpha: 0.92))),
                   ],
                 ),
               ),
@@ -258,7 +259,7 @@ class _ClientCabinetScreenState extends State<ClientCabinetScreen> {
               Text(label,
                   style: TextStyle(
                       fontSize: 12,
-                      color: Colors.white.withValues(alpha: 0.75))),
+                      color: Colors.white.withValues(alpha: 0.92))),
             ],
           ),
         ),
@@ -375,20 +376,37 @@ class _ClientCabinetScreenState extends State<ClientCabinetScreen> {
                       ),
                     )
             else
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  key: const Key('client_order_open_btn'),
-                  onPressed: () => _open(o),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('Открыть'),
-                      SizedBox(width: 2),
-                      Icon(Icons.chevron_right, size: 20),
-                    ],
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  if (o.status == OrderStatus.new_ ||
+                      o.status == OrderStatus.approved)
+                    TextButton.icon(
+                      key: Key('client_order_cancel_${o.id}'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.error,
+                      ),
+                      onPressed: () => CancelOrderSheet.show(
+                        context,
+                        repository: widget.repository,
+                        orderId: o.id,
+                      ),
+                      icon: const Icon(Icons.close, size: 18),
+                      label: const Text('Отменить'),
+                    ),
+                  TextButton(
+                    key: const Key('client_order_open_btn'),
+                    onPressed: () => _open(o),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('Открыть'),
+                        SizedBox(width: 2),
+                        Icon(Icons.chevron_right, size: 20),
+                      ],
+                    ),
                   ),
-                ),
+                ],
               ),
           ],
         ),

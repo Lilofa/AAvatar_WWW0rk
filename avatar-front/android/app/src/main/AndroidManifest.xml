@@ -5,6 +5,9 @@
          «нет соединения» на любом запросе к Supabase. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <!-- Живая геолокация бригады (order_locations) и карта диспетчера. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <application
         android:label="Аватар"
         android:name="${applicationName}"

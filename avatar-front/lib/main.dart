@@ -16,6 +16,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/home_shell.dart';
+import 'core/monitoring/sentry_sink.dart';
 import 'core/theme/app_theme.dart';
 import 'features/splash/presentation/splash_screen.dart';
 import 'data/mock_orders_repository.dart';
@@ -27,17 +28,25 @@ import 'features/order_active/presentation/order_active_screen.dart';
 const String _supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const String _supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
 
-/// Точка входа БЕЗ мониторинга (тесты, mock-стенд, dev).
-/// Прод с Sentry собирается через main_sentry.dart:
-///   flutter build apk -t lib/main_sentry.dart --dart-define=SENTRY_DSN=...
-Future<void> main() async => runApp(await buildApp());
+/// Точка входа. Если задан --dart-define=SENTRY_DSN, инициализирует Sentry
+/// (прод-сборка может использовать и main.dart, и main_sentry.dart).
+Future<void> main() async {
+  final app = await buildApp();
+  const dsn = String.fromEnvironment('SENTRY_DSN');
+  if (dsn.isEmpty) {
+    runApp(app);
+    return;
+  }
+  await runWithSentry(dsn: dsn, app: app);
+}
 
 /// Сборка приложения с выбором репозитория (mock vs Supabase).
 Future<Widget> buildApp() async {
   OrdersRepository repository = MockOrdersRepository();
   if (_supabaseUrl.isNotEmpty && _supabaseAnonKey.isNotEmpty) {
     WidgetsFlutterBinding.ensureInitialized();
-    await Supabase.initialize(url: _supabaseUrl, publishableKey: _supabaseAnonKey);
+    await Supabase.initialize(
+        url: _supabaseUrl, publishableKey: _supabaseAnonKey);
     repository = SupabaseOrdersRepository(Supabase.instance.client);
   }
   return AvatarApp(repository: repository);
@@ -100,7 +109,10 @@ class _AuthGateState extends State<AuthGate> {
   Widget build(BuildContext context) {
     if (_isMock) {
       return _mockAuthed
-          ? HomeShell(repository: widget.repository)
+          ? HomeShell(
+              repository: widget.repository,
+              onSignedOut: () => setState(() => _mockAuthed = false),
+            )
           : LoginScreen(
               key: const Key('auth_login'),
               repository: widget.repository,

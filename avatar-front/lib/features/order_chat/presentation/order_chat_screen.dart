@@ -253,7 +253,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
                     style: TextStyle(
                       fontSize: 11,
                       color: mine
-                          ? Colors.white.withValues(alpha: 0.7)
+                          ? Colors.white.withValues(alpha: 0.92)
                           : AppColors.faint,
                     ),
                   ),
@@ -291,6 +291,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
         key: const Key('chat_attachment'),
         width: 200,
         fit: BoxFit.cover,
+        semanticLabel: 'Фото, прикреплённое к сообщению',
         errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined),
       ),
     );
@@ -322,7 +323,10 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
                         ClipRRect(
                           borderRadius: BorderRadius.circular(8),
                           child: Image.memory(_pendingBytes!,
-                              width: 40, height: 40, fit: BoxFit.cover),
+                              width: 40,
+                              height: 40,
+                              fit: BoxFit.cover,
+                              semanticLabel: 'Выбранное фото для отправки'),
                         ),
                         const SizedBox(width: 10),
                         Expanded(

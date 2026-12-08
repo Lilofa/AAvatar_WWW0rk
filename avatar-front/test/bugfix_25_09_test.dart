@@ -35,6 +35,19 @@ void main() {
     }
   }
 
+  /// 152-ФЗ: кнопка отправки кода заблокирована до согласия.
+  Future<void> consentAndSend(WidgetTester tester) async {
+    final consent = find.byKey(const Key('login_consent'));
+    await tester.ensureVisible(consent);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(consent);
+    await tester.pump(const Duration(milliseconds: 100));
+    final send = find.byKey(const Key('login_send_code'));
+    await tester.ensureVisible(send);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(send);
+  }
+
   testWidgets('телефон: маска +7(983)-355-95-99 собирается сама',
       (tester) async {
     await tester.pumpWidget(MaterialApp(
@@ -48,14 +61,21 @@ void main() {
     await settle(tester, 2);
     await tester.pumpAndSettle();
     expect(
-      tester.widget<TextField>(find.byKey(const Key('login_phone'))).controller!.text,
+      tester
+          .widget<TextField>(find.byKey(const Key('login_phone')))
+          .controller!
+          .text,
       '+7(983)-355-95-99',
     );
     // лишние цифры не проглатываются молча: поле физически не вместит 12
-    await tester.enterText(find.byKey(const Key('login_phone')), '98335595991234');
+    await tester.enterText(
+        find.byKey(const Key('login_phone')), '98335595991234');
     await settle(tester, 2);
     expect(
-      tester.widget<TextField>(find.byKey(const Key('login_phone'))).controller!.text,
+      tester
+          .widget<TextField>(find.byKey(const Key('login_phone')))
+          .controller!
+          .text,
       '+7(983)-355-95-99',
     );
   });
@@ -96,7 +116,10 @@ void main() {
     // кнопка есть, но шаг кода не открыт и не откроется от отправки
     expect(find.byKey(const Key('login_code')), findsNothing);
     expect(
-      tester.widget<TextField>(find.byKey(const Key('login_phone'))).controller!.text,
+      tester
+          .widget<TextField>(find.byKey(const Key('login_phone')))
+          .controller!
+          .text,
       '+7(923)-72',
     );
   });
@@ -121,8 +144,9 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(AvatarApp(repository: repo));
     await settle(tester, 2);
-    await tester.enterText(find.byKey(const Key('login_phone')), '+79991234567');
-    await tester.tap(find.byKey(const Key('login_send_code')));
+    await tester.enterText(
+        find.byKey(const Key('login_phone')), '+79991234567');
+    await consentAndSend(tester);
     await settle(tester);
     await tester.enterText(find.byKey(const Key('login_code')), '1234');
     await tester.tap(find.byKey(const Key('login_submit')));
@@ -151,8 +175,9 @@ void main() {
 
     await tester.pumpWidget(AvatarApp(repository: repo));
     await settle(tester, 2);
-    await tester.enterText(find.byKey(const Key('login_phone')), '+79991234567');
-    await tester.tap(find.byKey(const Key('login_send_code')));
+    await tester.enterText(
+        find.byKey(const Key('login_phone')), '+79991234567');
+    await consentAndSend(tester);
     await settle(tester);
     await tester.enterText(find.byKey(const Key('login_code')), '1234');
     await tester.tap(find.byKey(const Key('login_submit')));
@@ -163,7 +188,9 @@ void main() {
 
     // секция «Моя работа (как грузчик)» ниже сгиба — доскроллим драгами
     for (var i = 0; i < 5; i++) {
-      if (find.byKey(const Key('cab_work_section')).evaluate().isNotEmpty) break;
+      if (find.byKey(const Key('cab_work_section')).evaluate().isNotEmpty) {
+        break;
+      }
       await tester.drag(
           find.byKey(const Key('client_orders_list')), const Offset(0, -350));
       await settle(tester, 2);
@@ -195,8 +222,9 @@ void main() {
   testWidgets('пикер времени: 24 часа и по-русски (без AM/PM)', (tester) async {
     await tester.pumpWidget(AvatarApp(repository: MockOrdersRepository()));
     await settle(tester, 2);
-    await tester.enterText(find.byKey(const Key('login_phone')), '+79991234567');
-    await tester.tap(find.byKey(const Key('login_send_code')));
+    await tester.enterText(
+        find.byKey(const Key('login_phone')), '+79991234567');
+    await consentAndSend(tester);
     await settle(tester);
     await tester.enterText(find.byKey(const Key('login_code')), '1234');
     await tester.tap(find.byKey(const Key('login_submit')));

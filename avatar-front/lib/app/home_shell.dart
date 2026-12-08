@@ -17,12 +17,20 @@ import '../features/dispatcher/presentation/dispatcher_screen.dart';
 import '../features/order_feed/presentation/order_feed_screen.dart';
 import '../features/order_flow/domain/enums.dart';
 import '../features/order_response/presentation/respond_dialog.dart';
+import '../features/profile/presentation/profile_screen.dart';
 import '../features/referrals/presentation/referrals_screen.dart';
 
 class HomeShell extends StatelessWidget {
-  const HomeShell({super.key, required this.repository});
+  const HomeShell({
+    super.key,
+    required this.repository,
+    this.onSignedOut,
+  });
 
   final OrdersRepository repository;
+
+  /// Mock-режим: выход/удаление аккаунта возвращает на экран входа.
+  final VoidCallback? onSignedOut;
 
   @override
   Widget build(BuildContext context) => StreamBuilder<UserProfile?>(
@@ -34,7 +42,11 @@ class HomeShell extends StatelessWidget {
                   child: CircularProgressIndicator(key: Key('shell_loading'))),
             );
           }
-          return _Shell(profile: snap.data!, repository: repository);
+          return _Shell(
+            profile: snap.data!,
+            repository: repository,
+            onSignedOut: onSignedOut,
+          );
         },
       );
 }
@@ -48,10 +60,15 @@ class _Tab {
 }
 
 class _Shell extends StatefulWidget {
-  const _Shell({required this.profile, required this.repository});
+  const _Shell({
+    required this.profile,
+    required this.repository,
+    this.onSignedOut,
+  });
 
   final UserProfile profile;
   final OrdersRepository repository;
+  final VoidCallback? onSignedOut;
 
   @override
   State<_Shell> createState() => _ShellState();
@@ -110,6 +127,16 @@ class _ShellState extends State<_Shell> {
             repository: widget.repository,
           ),
         ),
+      _Tab(
+        'Профиль',
+        Icons.account_circle_outlined,
+        Icons.account_circle,
+        ProfileScreen(
+          key: const Key('shell_profile'),
+          repository: widget.repository,
+          onSignedOut: widget.onSignedOut,
+        ),
+      ),
     ];
   }
 

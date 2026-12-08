@@ -19,7 +19,8 @@ import '../features/order_flow/domain/models.dart';
 
 /// Результат входа по SMS.
 class AuthResult {
-  const AuthResult({required this.userId, required this.roles, required this.profile});
+  const AuthResult(
+      {required this.userId, required this.roles, required this.profile});
   final String userId;
   final Set<UserRole> roles;
   final PorterProfile? profile;
@@ -49,7 +50,8 @@ class FeedPage {
 
 /// Фильтр ленты.
 class FeedFilter {
-  const FeedFilter({this.urgencies, this.dateFrom, this.dateTo, this.onlyMine = false});
+  const FeedFilter(
+      {this.urgencies, this.dateFrom, this.dateTo, this.onlyMine = false});
 
   final Set<OrderUrgency>? urgencies;
   final DateTime? dateFrom;
@@ -103,9 +105,11 @@ abstract interface class OrdersRepository {
   Future<String?> getReferralCode({required String userId});
 
   // ── 2. ЛЕНТА И ОТКЛИК ─────────────────────────────────────
-  Stream<FeedPage> watchFeed({FeedFilter filter = FeedFilter.all, int limit = 30, String? cursor});
+  Stream<FeedPage> watchFeed(
+      {FeedFilter filter = FeedFilter.all, int limit = 30, String? cursor});
   Future<Order> getOrder({required String orderId});
-  Future<OrderResponse> respondToOrder({required String orderId, required int etaMinutes});
+  Future<OrderResponse> respondToOrder(
+      {required String orderId, required int etaMinutes});
   Future<void> cancelResponse({required String responseId});
   Stream<OrderResponse?> watchMyResponse({required String orderId});
 
@@ -123,7 +127,8 @@ abstract interface class OrdersRepository {
   /// 🔴 Что доступно ПРЯМО СЕЙЧАС. Правила живёт на бэке, клиент только рисует.
   Future<StageAvailability> getStageAvailability({required String orderId});
 
-  Future<void> submitDelayReason({required String orderId, required String reason});
+  Future<void> submitDelayReason(
+      {required String orderId, required String reason});
 
   // ── 4. БРИГАДА И СТАРШИЙ ──────────────────────────────────
   Stream<PorterBrief?> watchLead({required String orderId});
@@ -139,12 +144,15 @@ abstract interface class OrdersRepository {
   Stream<OrderStatus> watchOrderStatus({required String orderId});
 
   // ── 6. ОТЗЫВЫ И РЕЙТИНГ ───────────────────────────────────
-  Future<void> submitClientReview({required String orderId, required int rating, String? text});
-  Future<List<Review>> getPorterReviews({required String porterId, int limit = 20});
+  Future<void> submitClientReview(
+      {required String orderId, required int rating, String? text});
+  Future<List<Review>> getPorterReviews(
+      {required String porterId, int limit = 20});
   Stream<int> watchPendingReviewCount();
 
   // ── 7. ЧАТ ПО ЗАКАЗУ ──────────────────────────────────────
-  Stream<List<ChatMessage>> watchOrderChat({required String orderId, int limit = 50});
+  Stream<List<ChatMessage>> watchOrderChat(
+      {required String orderId, int limit = 50});
 
   /// [attachmentUrl] — публичная ссылка на фото из бакета 'orders'
   /// (uploadOrderPhoto). Бэк: колонка messages.attachment_url (миграция
@@ -182,7 +190,8 @@ abstract interface class OrdersRepository {
   Future<void> approveResponse({required String responseId});
   Future<void> declineResponse({required String responseId});
   Future<void> assignLead({required String orderId, required String porterId});
-  Future<void> forceCloseOrder({required String orderId, required String comment});
+  Future<void> forceCloseOrder(
+      {required String orderId, required String comment});
   Future<void> findReplacement({required String orderId});
   Stream<List<PorterLocation>> watchPorterLocations({required String orderId});
 
@@ -201,6 +210,46 @@ abstract interface class OrdersRepository {
     required Uint8List bytes,
     required String fileName,
   });
+
+  // ── 12. АККАУНТ, НАСТРОЙКИ, АДМИНКА (релиз 1.0.0) ─────────
+  /// 152-ФЗ: удалить аккаунт и связанные персональные данные.
+  /// Live-реализация также завершает сессию.
+  Future<void> deleteMyAccount();
+
+  /// Публичные настройки приложения (app_settings: key → value).
+  /// Используются для support_contact, чтобы не хардкодить контакты.
+  Future<Map<String, String>> appSettings();
+
+  /// Выдать роль admin пользователю по номеру телефона.
+  /// Права проверяет бэкенд (RPC make_admin).
+  Future<void> makeAdmin({required String phone});
+
+  /// Ручной запуск обработки дедлайнов из debug-панели (admin-only RPC).
+  Future<void> processOrderDeadlines();
+
+  /// Последние записи audit_log (только для админа по RLS).
+  Future<List<AuditEntry>> recentAuditLog({int limit = 50});
+}
+
+/// Строка журнала действий (audit_log).
+class AuditEntry {
+  const AuditEntry({
+    required this.id,
+    required this.action,
+    required this.entity,
+    required this.createdAt,
+    this.userId,
+    this.entityId,
+    this.payload = const {},
+  });
+
+  final String id;
+  final String? userId;
+  final String action;
+  final String entity;
+  final String? entityId;
+  final DateTime? createdAt;
+  final Map<String, dynamic> payload;
 }
 
 /// Минимальный профиль текущего пользователя (core-слой, не мой).

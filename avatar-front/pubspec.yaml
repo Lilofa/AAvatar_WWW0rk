@@ -22,7 +22,8 @@ dependencies:
     sdk: flutter
   supabase_flutter: ^2.8.0
   image_picker: ^1.1.2
-  sentry_flutter: ^8.14.0
+  sentry_flutter: ^10.4.0
+  url_launcher: ^6.3.3
   # Стиль работы с Riverpod фиксирует Коля — пока не добавляю,
   # чтобы не разошлись версии. См. REQUEST_to_Kolya.md, раздел 4.
 
@@ -34,3 +35,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/legal/
